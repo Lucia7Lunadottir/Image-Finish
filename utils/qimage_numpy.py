@@ -6,11 +6,11 @@ or detaches while the array is alive, access is undefined behavior.
 These helpers pin the QImage to the returned array instead.
 """
 
-import numpy as np
+import numpy
 from PyQt6.QtGui import QImage
 
 
-class _QImageArray(np.ndarray):
+class _QImageArray(numpy.ndarray):
     """ndarray subclass that keeps its source QImage alive."""
     _qimage = None
 
@@ -19,7 +19,7 @@ class _QImageArray(np.ndarray):
             self._qimage = getattr(obj, "_qimage", None)
 
 
-def view_argb(img: QImage, writable: bool = True) -> np.ndarray:
+def view_argb(img: QImage, writable: bool = True) -> numpy.ndarray:
     """View a 32-bit QImage as (height, stride/4, 4) uint8 BGRA.
 
     Slice to `[:, :img.width()]` when the image has row padding.
@@ -29,7 +29,7 @@ def view_argb(img: QImage, writable: bool = True) -> np.ndarray:
     """
     ptr = img.bits() if writable else img.constBits()
     ptr.setsize(img.sizeInBytes())
-    arr = np.frombuffer(ptr, dtype=np.uint8).reshape(
+    arr = numpy.frombuffer(ptr, dtype=numpy.uint8).reshape(
         img.height(), img.bytesPerLine() // 4, 4)
     if not writable:
         arr = arr.copy()  # const view escaping scope must not dangle
@@ -39,10 +39,10 @@ def view_argb(img: QImage, writable: bool = True) -> np.ndarray:
     return out
 
 
-def copy_argb(img: QImage) -> np.ndarray:
+def copy_argb(img: QImage) -> numpy.ndarray:
     """Independent (height, width, 4) uint8 copy of a 32-bit QImage."""
     ptr = img.constBits()
     ptr.setsize(img.sizeInBytes())
-    arr = np.frombuffer(ptr, dtype=np.uint8).reshape(
+    arr = numpy.frombuffer(ptr, dtype=numpy.uint8).reshape(
         img.height(), img.bytesPerLine() // 4, 4)
     return arr[:, :img.width()].copy()

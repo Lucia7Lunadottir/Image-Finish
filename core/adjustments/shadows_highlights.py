@@ -11,11 +11,11 @@ def apply_shadows_highlights(src: QImage, shadows: int,
     Applied as a per-channel LUT using smooth power curves."""
     img = _to_argb32(src)
     try:
-        import numpy as np
-        v  = np.arange(256, dtype=np.float32)
-        sd = shadows    / 100.0 * np.power(1.0 - v / 255.0, 1.5) * (255.0 - v) * 0.5
-        hd = highlights / 100.0 * np.power(v / 255.0,       1.5) * v            * 0.5
-        lut = np.clip(v + sd - hd, 0, 255).astype(np.uint8)
+        import numpy
+        v  = numpy.arange(256, dtype=numpy.float32)
+        sd = shadows    / 100.0 * numpy.power(1.0 - v / 255.0, 1.5) * (255.0 - v) * 0.5
+        hd = highlights / 100.0 * numpy.power(v / 255.0,       1.5) * v            * 0.5
+        lut = numpy.clip(v + sd - hd, 0, 255).astype(numpy.uint8)
         img = img.copy()
         arr = _in_place_arr(img)
         arr[:, :, :3] = lut[arr[:, :, :3]]

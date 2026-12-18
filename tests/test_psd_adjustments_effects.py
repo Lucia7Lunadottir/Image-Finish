@@ -13,7 +13,7 @@ The block layouts were checked on files saved by Photoshop; these tests pin
 them without needing those files."""
 import struct
 
-import numpy as np
+import numpy
 import pytest
 from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QColor, QImage
@@ -119,11 +119,11 @@ def test_descriptor_writer_reads_back(qapp):
 # ── import / export ──────────────────────────────────────────────────────────
 
 def test_adjustment_layer_is_imported_with_its_mask(qapp, tmp_path):
-    mask = ((0, 0, 2, 1), 0, False, np.full((2, 1), 255, np.uint8))
+    mask = ((0, 0, 2, 1), 0, False, numpy.full((2, 1), 255, numpy.uint8))
     thrs = layer("Threshold 1", mask=mask, tags=_tag(b"thrs", struct.pack(">H2x", 140)))
-    base = layer("bg", (0, 0, 2, 2), {0: np.full((2, 2), 200, np.uint8),
-                                      1: np.full((2, 2), 200, np.uint8),
-                                      2: np.full((2, 2), 200, np.uint8)})
+    base = layer("bg", (0, 0, 2, 2), {0: numpy.full((2, 2), 200, numpy.uint8),
+                                      1: numpy.full((2, 2), 200, numpy.uint8),
+                                      2: numpy.full((2, 2), 200, numpy.uint8)})
     doc, importer = load(tmp_path, psd(2, 2, [base, thrs]))
     assert importer.skipped_layers == 0
     adj = doc.layers[1]
@@ -146,7 +146,7 @@ def test_adjustment_layers_survive_a_psd_round_trip(qapp, tmp_path, data):
     adj = doc.add_layer("Adj", layer_cls=AdjustmentLayer)
     adj.adjustment_data = dict(data)
     adj.opacity, adj.clipping = 0.5, True
-    m = np.zeros((4, 4), np.float32)
+    m = numpy.zeros((4, 4), numpy.float32)
     m[:, :2] = 1
     adj.mask = gray_mask_image(m)
     exporter = PsdExporter(doc)
@@ -211,7 +211,7 @@ def _square(size=40, inset=10) -> QImage:
 
 
 def _ring_width(position: str, size: float) -> int:
-    alpha = np.zeros((40, 40), np.uint8)
+    alpha = numpy.zeros((40, 40), numpy.uint8)
     alpha[10:30, 10:30] = 255
     cov = stroke_coverage(alpha, size, position)
     row = cov[20]
@@ -238,7 +238,7 @@ def test_layer_with_mask_and_styles_renders(qapp):
     doc = Document(40, 40)
     lay = doc.layers[0]
     lay.image = _square()
-    m = np.ones((40, 40), np.float32)
+    m = numpy.ones((40, 40), numpy.float32)
     m[:, 20:] = 0
     lay.mask = gray_mask_image(m)
     lay.layer_styles = {"drop_shadow": {"enabled": True, "distance": 3, "size": 2, "angle": 90,

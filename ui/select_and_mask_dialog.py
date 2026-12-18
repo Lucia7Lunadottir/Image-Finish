@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 
 from PyQt6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton,
     QDialogButtonBox, QWidget)
@@ -99,11 +99,11 @@ class SelectAndMaskDialog(BaseDialog):
         from core.pixel_buffer import qimage_argb_view
         self.orig_arr = qimage_argb_view(self.layer.image, writable=False)[:, :self.W, :].copy()
         
-        self.base_mask = np.zeros((self.H, self.W), dtype=np.float32)
+        self.base_mask = numpy.zeros((self.H, self.W), dtype=numpy.float32)
         sel = document.selection
         if sel and not sel.isEmpty():
             from core.pixel_buffer import path_mask
-            self.base_mask = path_mask(sel, self.W, self.H, self.layer.offset).astype(np.float32) / 255.0
+            self.base_mask = path_mask(sel, self.W, self.H, self.layer.offset).astype(numpy.float32) / 255.0
             
         self.display_mask = self.base_mask.copy()
         self.preview_img = QImage(self.W, self.H, QImage.Format.Format_ARGB32_Premultiplied)
@@ -245,29 +245,29 @@ class SelectAndMaskDialog(BaseDialog):
         x2, y2 = min(self.W, pos.x() + r), min(self.H, pos.y() + r)
         if x1 >= x2 or y1 >= y2: return
         
-        Y, X = np.ogrid[y1-pos.y():y2-pos.y(), x1-pos.x():x2-pos.x()]
+        Y, X = numpy.ogrid[y1-pos.y():y2-pos.y(), x1-pos.x():x2-pos.x()]
         brush = (X**2 + Y**2 <= r**2)
-        if not np.any(brush): return
+        if not numpy.any(brush): return
         
         roi_m = self.base_mask[y1:y2, x1:x2]
         
         if self.active_tool == "brush":
-            roi_m[brush] = np.maximum(roi_m[brush], 1.0)
+            roi_m[brush] = numpy.maximum(roi_m[brush], 1.0)
         elif self.active_tool == "eraser":
-            roi_m[brush] = np.minimum(roi_m[brush], 0.0)
+            roi_m[brush] = numpy.minimum(roi_m[brush], 0.0)
         elif self.active_tool == "refine":
-            roi_img = self.orig_arr[y1:y2, x1:x2, :3].astype(np.float32)
+            roi_img = self.orig_arr[y1:y2, x1:x2, :3].astype(numpy.float32)
             fg = roi_img[roi_m > 0.8]
             bg = roi_img[roi_m < 0.2]
             
             if len(fg) > 5 and len(bg) > 5:
-                fg_m = np.mean(fg, axis=0)
-                bg_m = np.mean(bg, axis=0)
+                fg_m = numpy.mean(fg, axis=0)
+                bg_m = numpy.mean(bg, axis=0)
                 diff = fg_m - bg_m
-                norm = np.dot(diff, diff)
+                norm = numpy.dot(diff, diff)
                 if norm > 1e-5:
                     proj = (roi_img[..., 0] - bg_m[0])*diff[0] + (roi_img[..., 1] - bg_m[1])*diff[1] + (roi_img[..., 2] - bg_m[2])*diff[2]
-                    alpha = np.clip(proj / norm, 0.0, 1.0)
+                    alpha = numpy.clip(proj / norm, 0.0, 1.0)
                 else: alpha = roi_m
             else: alpha = roi_m
             
@@ -288,12 +288,12 @@ class SelectAndMaskDialog(BaseDialog):
         
         if smooth > 0:
             m = _blur_mask(m, smooth)
-            m = np.clip((m - 0.5) * 5.0 + 0.5, 0, 1)
+            m = numpy.clip((m - 0.5) * 5.0 + 0.5, 0, 1)
         if shift != 0:
-            m = np.clip(m + (shift / 100.0), 0.0, 1.0)
+            m = numpy.clip(m + (shift / 100.0), 0.0, 1.0)
         if contrast > 0:
             factor = (100.0 + contrast * 2) / 100.0
-            m = np.clip((m - 0.5) * factor + 0.5, 0.0, 1.0)
+            m = numpy.clip((m - 0.5) * factor + 0.5, 0.0, 1.0)
         if feather > 0:
             m = _blur_mask(m, feather)
             
@@ -309,19 +309,19 @@ class SelectAndMaskDialog(BaseDialog):
         from core.pixel_buffer import qimage_argb_view
         out = qimage_argb_view(self.preview_img, writable=True)[:, :self.W, :]
         
-        m = self.display_mask[y1:y2, x1:x2, np.newaxis]
+        m = self.display_mask[y1:y2, x1:x2, numpy.newaxis]
         op = self.op_sl.value() / 100.0
         
         orig = self.orig_arr[y1:y2, x1:x2]
         out_roi = out[y1:y2, x1:x2]
         
         if self.view_mode == "bw":
-            out_roi[..., :3] = (m * 255).astype(np.uint8)
+            out_roi[..., :3] = (m * 255).astype(numpy.uint8)
             out_roi[..., 3] = 255
         elif self.view_mode == "onion":
             final_a = m + (1.0 - m) * (1.0 - op)
             out_roi[..., :3] = orig[..., :3]
-            out_roi[..., 3] = (final_a[..., 0] * 255).astype(np.uint8)
+            out_roi[..., 3] = (final_a[..., 0] * 255).astype(numpy.uint8)
         elif self.view_mode == "black":
             out_roi[..., :3] = orig[..., :3] * m + 0 * (1.0 - m)
             out_roi[..., 3] = 255
@@ -330,9 +330,9 @@ class SelectAndMaskDialog(BaseDialog):
             out_roi[..., 3] = 255
         elif self.view_mode == "overlay":
             alpha = (1.0 - self.display_mask[y1:y2, x1:x2]) * op
-            out_roi[..., 2] = np.clip(orig[..., 2] * (1 - alpha) + 255 * alpha, 0, 255).astype(np.uint8)
-            out_roi[..., 1] = np.clip(orig[..., 1] * (1 - alpha), 0, 255).astype(np.uint8)
-            out_roi[..., 0] = np.clip(orig[..., 0] * (1 - alpha), 0, 255).astype(np.uint8)
+            out_roi[..., 2] = numpy.clip(orig[..., 2] * (1 - alpha) + 255 * alpha, 0, 255).astype(numpy.uint8)
+            out_roi[..., 1] = numpy.clip(orig[..., 1] * (1 - alpha), 0, 255).astype(numpy.uint8)
+            out_roi[..., 0] = numpy.clip(orig[..., 0] * (1 - alpha), 0, 255).astype(numpy.uint8)
             out_roi[..., 3] = 255
             
         self.canvas.update()

@@ -129,7 +129,7 @@ def _doc_with_text(w):
 
 
 def _fake_dialog(monkeypatch, warp, accept=True):
-    import ui.warp_text_dialog as mod
+    import ui.warp_text_dialog as warp_text_dialog
 
     class Fake:
         def __init__(self, initial, on_change, parent=None):
@@ -141,7 +141,7 @@ def _fake_dialog(monkeypatch, warp, accept=True):
 
         def warp(self):
             return warp
-    monkeypatch.setattr(mod, "WarpTextDialog", Fake)
+    monkeypatch.setattr(warp_text_dialog, "WarpTextDialog", Fake)
 
 
 def test_warp_command_applies_with_one_undo_step(main_window, mocked_dialogs, monkeypatch):

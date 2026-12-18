@@ -24,7 +24,7 @@ from tools.tool_utils import (_HAS_NUMPY, _clamp_rect, _qimage_to_np, _np_to_qim
     _soft_circle_mask, _brush_mask, _box_blur_rgb, _box_blur_np, _sharpen_np, _apply_qt_blur)
 
 if _HAS_NUMPY:
-    import numpy as np
+    import numpy
 
 
 # ═══════════════════════════════════════════════════════════════ _EffectStrokeMixin
@@ -128,7 +128,7 @@ class BrushEffectTool(_EffectStrokeMixin, BaseTool):
         if src_rect.isEmpty():
             return
 
-        patch_f = _qimage_to_np(layer.image.copy(src_rect)).astype(np.float32)
+        patch_f = _qimage_to_np(layer.image.copy(src_rect)).astype(numpy.float32)
         mask    = self._make_mask(src_rect, cx, cy, r, hardness)
 
         result_f = self._compute_effect(patch_f, mask, strength, opts)
@@ -137,7 +137,7 @@ class BrushEffectTool(_EffectStrokeMixin, BaseTool):
         if getattr(layer, "lock_alpha", False):
             result_f[..., 3:4] = patch_f[..., 3:4]
 
-        result_img = _np_to_qimage(result_f.clip(0, 255).astype(np.uint8))
+        result_img = _np_to_qimage(result_f.clip(0, 255).astype(numpy.uint8))
         p = QPainter(layer.image)
         # Source: write pixels directly, without SourceOver compositing ->
         # transparent pixels at edges remain transparent
@@ -203,7 +203,7 @@ class BlurTool(BrushEffectTool):
         rgb_pre     = patch_f[..., :3] * alpha           # premultiplied [0, 255]
         blurred_pre = _box_blur_rgb(rgb_pre, radius)     # blur(RGB × α)
         blurred_a   = _box_blur_rgb(alpha,   radius)     # blur(α)
-        safe        = np.maximum(blurred_a, 1e-6)
+        safe        = numpy.maximum(blurred_a, 1e-6)
         blurred_rgb = blurred_pre / safe                 # unpremultiplied [0, 255]
 
         t = mask * strength
@@ -225,8 +225,8 @@ class SharpenTool(BrushEffectTool):
     shortcut = "Y"
 
     def _compute_effect(self, patch_f, mask, strength, opts):
-        patch_u8  = patch_f.clip(0, 255).astype(np.uint8)
-        sharpened = _sharpen_np(patch_u8, strength).astype(np.float32)
+        patch_u8  = patch_f.clip(0, 255).astype(numpy.uint8)
+        sharpened = _sharpen_np(patch_u8, strength).astype(numpy.float32)
         result    = patch_f.copy()
         result[...] = (patch_f * (1.0 - mask * strength) +
                        sharpened * (mask * strength)).clip(0, 255)
@@ -271,9 +271,9 @@ class SmudgeTool(BrushEffectTool):
         # Drop - BGRA; drop alpha decreases when passing through transparent pixels,
         # but never increases - otherwise the drop paints the transparent background.
         drop_a = self._color.alpha()
-        smudge = np.array([self._color.blue(), self._color.green(),
+        smudge = numpy.array([self._color.blue(), self._color.green(),
                            self._color.red(),  drop_a],
-                          dtype=np.float32)
+                          dtype=numpy.float32)
 
         t = strength * mask
         blended = (patch_f * (1.0 - t) + smudge * t).clip(0, 255)
@@ -281,7 +281,7 @@ class SmudgeTool(BrushEffectTool):
         result = patch_f.copy()
         result[..., :3] = blended[..., :3]
         # Alpha: take minimum - drop can fade but does not create new opacity
-        result[..., 3:4] = np.minimum(patch_f[..., 3:4], blended[..., 3:4])
+        result[..., 3:4] = numpy.minimum(patch_f[..., 3:4], blended[..., 3:4])
 
         # Update drop: RGB from patch, alpha = min(current, patch average)
         avg = patch_f.mean(axis=(0, 1))

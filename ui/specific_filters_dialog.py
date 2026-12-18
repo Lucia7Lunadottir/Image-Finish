@@ -1,7 +1,7 @@
 """Filter > Camera Raw / Lens Correction / Liquify (see ui/filter_gallery.py)."""
 import math
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QPen
 
@@ -18,7 +18,7 @@ class CameraRaw(FilterMode):
         res = src.copy()
         temp, tint, exposure, contrast, highlights, shadows = (
             p[k] / 100.0 for k in ("temp", "tint", "exposure", "contrast", "highlights", "shadows"))
-        f = src[..., :3].astype(np.float32)
+        f = src[..., :3].astype(numpy.float32)
         # White balance
         f[..., 2] += temp * 40.0   # red
         f[..., 0] -= temp * 40.0   # blue
@@ -28,9 +28,9 @@ class CameraRaw(FilterMode):
         f *= (2.0 ** exposure)
         f = (f - 128.0) * math.tan((contrast + 1) * math.pi / 4) + 128.0
         luma = 0.299 * f[..., 2] + 0.587 * f[..., 1] + 0.114 * f[..., 0]
-        f += np.clip(1.0 - (luma / 128.0), 0.0, 1.0)[..., np.newaxis] * shadows * 100.0
-        f += np.clip((luma - 128.0) / 128.0, 0.0, 1.0)[..., np.newaxis] * highlights * 100.0
-        res[..., :3] = np.clip(f, 0, 255).astype(np.uint8)
+        f += numpy.clip(1.0 - (luma / 128.0), 0.0, 1.0)[..., numpy.newaxis] * shadows * 100.0
+        f += numpy.clip((luma - 128.0) / 128.0, 0.0, 1.0)[..., numpy.newaxis] * highlights * 100.0
+        res[..., :3] = numpy.clip(f, 0, 255).astype(numpy.uint8)
         return res
 
 
@@ -43,18 +43,18 @@ class LensCorrection(FilterMode):
         res = src.copy()
         h, w = src.shape[:2]
         k, vig = p["distortion"] / 100.0, p["vignette"] / 100.0
-        Y, X = np.ogrid[:h, :w]
+        Y, X = numpy.ogrid[:h, :w]
         cy, cx = h / 2.0, w / 2.0
         max_r = math.hypot(cx, cy)
         r2 = ((X - cx) / max_r) ** 2 + ((Y - cy) / max_r) ** 2
         factor = 1.0 + k * r2
-        sx = np.clip(cx + (X - cx) * factor, 0, w - 1).astype(int)
-        sy = np.clip(cy + (Y - cy) * factor, 0, h - 1).astype(int)
-        base = src[sy, sx, :3].astype(np.float32)
+        sx = numpy.clip(cx + (X - cx) * factor, 0, w - 1).astype(int)
+        sy = numpy.clip(cy + (Y - cy) * factor, 0, h - 1).astype(int)
+        base = src[sy, sx, :3].astype(numpy.float32)
         if vig != 0:
-            v = 1.0 - np.clip(r2 * abs(vig), 0.0, 1.0)
-            base = base * v[..., np.newaxis] if vig < 0 else 255 - (255 - base) * v[..., np.newaxis]
-        res[..., :3] = np.clip(base, 0, 255).astype(np.uint8)
+            v = 1.0 - numpy.clip(r2 * abs(vig), 0.0, 1.0)
+            base = base * v[..., numpy.newaxis] if vig < 0 else 255 - (255 - base) * v[..., numpy.newaxis]
+        res[..., :3] = numpy.clip(base, 0, 255).astype(numpy.uint8)
         return res
 
 
@@ -121,9 +121,9 @@ class Liquify(FilterMode):
 
     def on_open(self, dialog):
         h, w = dialog.orig_arr.shape[:2]
-        Y, X = np.ogrid[:h, :w]
-        self.disp_x = np.broadcast_to(X, (h, w)).astype(np.float32).copy()
-        self.disp_y = np.broadcast_to(Y, (h, w)).astype(np.float32).copy()
+        Y, X = numpy.ogrid[:h, :w]
+        self.disp_x = numpy.broadcast_to(X, (h, w)).astype(numpy.float32).copy()
+        self.disp_y = numpy.broadcast_to(Y, (h, w)).astype(numpy.float32).copy()
         self._undo = []
         from PyQt6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence("Ctrl+Z"), dialog).activated.connect(dialog._liquify_undo)
@@ -151,8 +151,8 @@ class Liquify(FilterMode):
         min_y, max_y = max(0, int(min(y1, y2) - r)), min(h, int(max(y1, y2) + r + 1))
         if min_x >= max_x or min_y >= max_y:
             return False
-        Y, X = np.ogrid[min_y:max_y, min_x:max_x]
-        weight = np.clip(1.0 - (((X - x1) ** 2 + (Y - y1) ** 2) / (r ** 2)), 0.0, 1.0)
+        Y, X = numpy.ogrid[min_y:max_y, min_x:max_x]
+        weight = numpy.clip(1.0 - (((X - x1) ** 2 + (Y - y1) ** 2) / (r ** 2)), 0.0, 1.0)
         weight = weight * weight * strength
         # Shift the map in reverse, pulling pixels toward the cursor
         self.disp_x[min_y:max_y, min_x:max_x] -= dx * weight
@@ -162,8 +162,8 @@ class Liquify(FilterMode):
     def apply(self, src, p, ctx):
         res = src.copy()
         h, w = src.shape[:2]
-        sx = np.clip(self.disp_x, 0, w - 1).astype(int)
-        sy = np.clip(self.disp_y, 0, h - 1).astype(int)
+        sx = numpy.clip(self.disp_x, 0, w - 1).astype(int)
+        sy = numpy.clip(self.disp_y, 0, h - 1).astype(int)
         res[..., :3] = src[sy, sx, :3]
         return res
 

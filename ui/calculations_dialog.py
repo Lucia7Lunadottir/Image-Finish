@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 import ctypes
 from PyQt6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QCheckBox,
     QDialogButtonBox, QWidget)
@@ -35,35 +35,35 @@ def _get_source_array(img, channel_idx):
     argb = _to_argb32(img)
     arr = _const_arr(argb)
     if channel_idx == 0:
-        return arr[..., :3].astype(np.float32) / 255.0
+        return arr[..., :3].astype(numpy.float32) / 255.0
     elif channel_idx == 1:
-        return arr[..., 2:3].astype(np.float32) / 255.0
+        return arr[..., 2:3].astype(numpy.float32) / 255.0
     elif channel_idx == 2:
-        return arr[..., 1:2].astype(np.float32) / 255.0
+        return arr[..., 1:2].astype(numpy.float32) / 255.0
     elif channel_idx == 3:
-        return arr[..., 0:1].astype(np.float32) / 255.0
+        return arr[..., 0:1].astype(numpy.float32) / 255.0
     elif channel_idx == 4:
-        return arr[..., 3:4].astype(np.float32) / 255.0
+        return arr[..., 3:4].astype(numpy.float32) / 255.0
 
 def _get_source_gray(img, channel_idx):
     argb = _to_argb32(img)
     arr = _const_arr(argb)
     if channel_idx == 0:
-        return (0.299 * arr[..., 2] + 0.587 * arr[..., 1] + 0.114 * arr[..., 0]).astype(np.float32) / 255.0
-    elif channel_idx == 1: return arr[..., 2].astype(np.float32) / 255.0
-    elif channel_idx == 2: return arr[..., 1].astype(np.float32) / 255.0
-    elif channel_idx == 3: return arr[..., 0].astype(np.float32) / 255.0
-    elif channel_idx == 4: return arr[..., 3].astype(np.float32) / 255.0
+        return (0.299 * arr[..., 2] + 0.587 * arr[..., 1] + 0.114 * arr[..., 0]).astype(numpy.float32) / 255.0
+    elif channel_idx == 1: return arr[..., 2].astype(numpy.float32) / 255.0
+    elif channel_idx == 2: return arr[..., 1].astype(numpy.float32) / 255.0
+    elif channel_idx == 3: return arr[..., 0].astype(numpy.float32) / 255.0
+    elif channel_idx == 4: return arr[..., 3].astype(numpy.float32) / 255.0
 
 def _blend_arrays(base, blend, mode, opacity):
     if mode == "Normal": res = blend
     elif mode == "Multiply": res = base * blend
     elif mode == "Screen": res = 1.0 - (1.0 - base) * (1.0 - blend)
     elif mode == "Overlay":
-        res = np.where(base < 0.5, 2 * base * blend, 1.0 - 2 * (1.0 - base) * (1.0 - blend))
-    elif mode == "Add": res = np.clip(base + blend, 0.0, 1.0)
-    elif mode == "Subtract": res = np.clip(base - blend, 0.0, 1.0)
-    elif mode == "Difference": res = np.abs(base - blend)
+        res = numpy.where(base < 0.5, 2 * base * blend, 1.0 - 2 * (1.0 - base) * (1.0 - blend))
+    elif mode == "Add": res = numpy.clip(base + blend, 0.0, 1.0)
+    elif mode == "Subtract": res = numpy.clip(base - blend, 0.0, 1.0)
+    elif mode == "Difference": res = numpy.abs(base - blend)
     else: res = blend
     return base * (1.0 - opacity) + res * opacity
 
@@ -153,8 +153,8 @@ class ApplyImageDialog(BaseDialog):
         res_arr = _blend_arrays(tgt_arr, src_arr, mode, op)
         
         h, w = self.document.height, self.document.width
-        out = np.empty((h, w, 4), dtype=np.uint8)
-        out[..., :3] = np.clip(res_arr * 255.0, 0, 255).astype(np.uint8)
+        out = numpy.empty((h, w, 4), dtype=numpy.uint8)
+        out[..., :3] = numpy.clip(res_arr * 255.0, 0, 255).astype(numpy.uint8)
         
         t_arr = _const_arr(_to_argb32(tgt_img))
         out[..., 3] = t_arr[..., 3]
@@ -271,7 +271,7 @@ class CalculationsDialog(BaseDialog):
         preview_img = QImage(w, h, QImage.Format.Format_Grayscale8)
         p_ptr = preview_img.bits()
         p_buf = (ctypes.c_uint8 * preview_img.sizeInBytes()).from_address(int(p_ptr))
-        np.ndarray((h, preview_img.bytesPerLine()), dtype=np.uint8, buffer=p_buf)[:, :w] = np.clip(res_arr * 255, 0, 255).astype(np.uint8)
+        numpy.ndarray((h, preview_img.bytesPerLine()), dtype=numpy.uint8, buffer=p_buf)[:, :w] = numpy.clip(res_arr * 255, 0, 255).astype(numpy.uint8)
         
         pixmap = QPixmap.fromImage(preview_img).scaled(self.preview_lbl.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
         self.preview_lbl.setPixmap(pixmap)
@@ -280,7 +280,7 @@ class CalculationsDialog(BaseDialog):
         if self.result_mask is None: return
         res = self.res_cb.currentData()
         h, w = self.result_mask.shape
-        mask_u8 = np.clip(self.result_mask * 255, 0, 255).astype(np.uint8)
+        mask_u8 = numpy.clip(self.result_mask * 255, 0, 255).astype(numpy.uint8)
         
         if res in ("selection", "channel"):
             from core.pixel_buffer import mask_to_path
@@ -294,7 +294,7 @@ class CalculationsDialog(BaseDialog):
                 
         elif res == "layer":
             new_layer = self.document.add_layer("Calculations", self.document.active_layer_index + 1)
-            out = np.empty((h, w, 4), dtype=np.uint8)
+            out = numpy.empty((h, w, 4), dtype=numpy.uint8)
             out[..., 0] = out[..., 1] = out[..., 2] = mask_u8
             out[..., 3] = 255
             new_img = QImage(w, h, QImage.Format.Format_ARGB32)

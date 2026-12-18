@@ -22,21 +22,21 @@ def compute_histogram(img: QImage) -> list:
     """256-element list: pixel count per luminance bucket (using source image)."""
     argb = _to_argb32(img)
     try:
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view
         arr = qimage_argb_view(argb, writable=False)[:, :argb.width(), :]
 
 
         mask = arr[:, :, 3] > 0
-        if not np.any(mask):
+        if not numpy.any(mask):
             return [0] * 256
             
-        b = arr[:, :, 0][mask].astype(np.float32)
-        g = arr[:, :, 1][mask].astype(np.float32)
-        r = arr[:, :, 2][mask].astype(np.float32)
+        b = arr[:, :, 0][mask].astype(numpy.float32)
+        g = arr[:, :, 1][mask].astype(numpy.float32)
+        r = arr[:, :, 2][mask].astype(numpy.float32)
         
-        lum = (0.299 * r + 0.587 * g + 0.114 * b).astype(np.uint8)
-        counts, _ = np.histogram(lum, bins=256, range=(0, 256))
+        lum = (0.299 * r + 0.587 * g + 0.114 * b).astype(numpy.uint8)
+        counts, _ = numpy.histogram(lum, bins=256, range=(0, 256))
         return counts.tolist()
     except ImportError:
         hist = [0] * 256
@@ -78,11 +78,11 @@ def apply_levels(src: QImage,
 
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view
         img = img.copy()
         arr = qimage_argb_view(img, writable=True)[:, :img.width(), :]
-        lut_np = np.frombuffer(lut, dtype=np.uint8)
+        lut_np = numpy.frombuffer(lut, dtype=numpy.uint8)
         arr[:, :, :3] = lut_np[arr[:, :, :3]]
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:

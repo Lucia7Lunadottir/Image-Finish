@@ -1,5 +1,5 @@
 import math
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QPainter, QPen, QPolygonF
 from tools.transform_base import MeshWarpTool
@@ -43,12 +43,12 @@ class WarpTool(MeshWarpTool):
 
     def _calc_grid(self, steps_u, steps_v):
         """Vectorized Bezier surface computation via NumPy matrix multiplication."""
-        u = np.linspace(0, 1, steps_u)
-        v = np.linspace(0, 1, steps_v)
-        bu = np.array([(1-u)**3, 3*u*(1-u)**2, 3*u**2*(1-u), u**3])
-        bv = np.array([(1-v)**3, 3*v*(1-v)**2, 3*v**2*(1-v), v**3])
-        pts_x = np.array([[self._pts[r][c].x() for c in range(4)] for r in range(4)])
-        pts_y = np.array([[self._pts[r][c].y() for c in range(4)] for r in range(4)])
+        u = numpy.linspace(0, 1, steps_u)
+        v = numpy.linspace(0, 1, steps_v)
+        bu = numpy.array([(1-u)**3, 3*u*(1-u)**2, 3*u**2*(1-u), u**3])
+        bv = numpy.array([(1-v)**3, 3*v*(1-v)**2, 3*v**2*(1-v), v**3])
+        pts_x = numpy.array([[self._pts[r][c].x() for c in range(4)] for r in range(4)])
+        pts_y = numpy.array([[self._pts[r][c].y() for c in range(4)] for r in range(4)])
         return bv.T @ pts_x @ bu, bv.T @ pts_y @ bu
 
     def on_move(self, pos, doc, fg, bg, opts):

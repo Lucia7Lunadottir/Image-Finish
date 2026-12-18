@@ -10,10 +10,10 @@ def apply_posterize(src: QImage, levels: int) -> QImage:
     band mapped to its evenly spaced output (checked against its renders)."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         step = 255.0 / (levels - 1)
-        idx  = (np.arange(256) * levels) // 256
-        lut  = np.clip(np.round(idx * step), 0, 255).astype(np.uint8)
+        idx  = (numpy.arange(256) * levels) // 256
+        lut  = numpy.clip(numpy.round(idx * step), 0, 255).astype(numpy.uint8)
         img = img.copy()
         arr = _in_place_arr(img)
         arr[:, :, :3] = lut[arr[:, :, :3]]

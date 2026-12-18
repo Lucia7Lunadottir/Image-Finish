@@ -14,13 +14,13 @@ from ui.adjustments_dialog import _AdjustDialog, _SliderRow, _to_argb32, _from_b
 def _bilinear_sample_all(all_chs, rows, cols, h, w):
     """Bilinear interpolation for all channels at once.
     all_chs: (C, H, W) float32  →  returns (H, W, C) float32."""
-    import numpy as np
-    r0 = np.clip(np.floor(rows).astype(np.int32), 0, h - 1)
-    c0 = np.clip(np.floor(cols).astype(np.int32), 0, w - 1)
-    r1 = np.clip(r0 + 1, 0, h - 1)
-    c1 = np.clip(c0 + 1, 0, w - 1)
-    dr = (rows - np.floor(rows))[np.newaxis, :, :]   # (1, H, W)
-    dc = (cols - np.floor(cols))[np.newaxis, :, :]   # (1, H, W)
+    import numpy
+    r0 = numpy.clip(numpy.floor(rows).astype(numpy.int32), 0, h - 1)
+    c0 = numpy.clip(numpy.floor(cols).astype(numpy.int32), 0, w - 1)
+    r1 = numpy.clip(r0 + 1, 0, h - 1)
+    c1 = numpy.clip(c0 + 1, 0, w - 1)
+    dr = (rows - numpy.floor(rows))[numpy.newaxis, :, :]   # (1, H, W)
+    dc = (cols - numpy.floor(cols))[numpy.newaxis, :, :]   # (1, H, W)
     # all_chs[:, r0, c0] → (C, H, W) via advanced indexing
     top    = all_chs[:, r0, c0] * (1 - dc) + all_chs[:, r0, c1] * dc
     bottom = all_chs[:, r1, c0] * (1 - dc) + all_chs[:, r1, c1] * dc
@@ -31,52 +31,52 @@ def _bilinear_sample_all(all_chs, rows, cols, h, w):
 
 def _apply_spin_np(arr, amount: int):
     """Rotational blur around image center. amount 1–100 → 0.4°–40° arc."""
-    import numpy as np
+    import numpy
     h, w = arr.shape[:2]
     cx, cy = w / 2.0, h / 2.0
     n   = max(4, amount // 8 + 4)                       # 4..16 samples
     max_rad = amount * 0.4 * (math.pi / 180.0)          # degrees → radians
-    thetas  = np.linspace(-max_rad, max_rad, n)
+    thetas  = numpy.linspace(-max_rad, max_rad, n)
 
-    y_g, x_g = np.mgrid[0:h, 0:w]
-    rx = x_g.astype(np.float32) - cx
-    ry = y_g.astype(np.float32) - cy
-    all_chs = np.stack([arr[:, :, c].astype(np.float32) for c in range(4)])  # (4,H,W) once
+    y_g, x_g = numpy.mgrid[0:h, 0:w]
+    rx = x_g.astype(numpy.float32) - cx
+    ry = y_g.astype(numpy.float32) - cy
+    all_chs = numpy.stack([arr[:, :, c].astype(numpy.float32) for c in range(4)])  # (4,H,W) once
 
-    acc = np.zeros((h, w, 4), dtype=np.float32)
+    acc = numpy.zeros((h, w, 4), dtype=numpy.float32)
     for theta in thetas:
         cos_t, sin_t = math.cos(theta), math.sin(theta)
-        sx = np.clip(cos_t * rx - sin_t * ry + cx, 0, w - 1)
-        sy = np.clip(sin_t * rx + cos_t * ry + cy, 0, h - 1)
+        sx = numpy.clip(cos_t * rx - sin_t * ry + cx, 0, w - 1)
+        sy = numpy.clip(sin_t * rx + cos_t * ry + cy, 0, h - 1)
         acc += _bilinear_sample_all(all_chs, sy, sx, h, w)
 
-    return np.clip(acc / n, 0, 255).astype(np.uint8)
+    return numpy.clip(acc / n, 0, 255).astype(numpy.uint8)
 
 
 def _apply_zoom_np(arr, amount: int):
     """Zoom (radial) blur from center outward. amount 1–100 → 0.5%–50% scale."""
-    import numpy as np
+    import numpy
     h, w = arr.shape[:2]
     cx, cy = w / 2.0, h / 2.0
     n         = max(4, amount // 8 + 4)
     max_scale = amount / 100.0 * 0.5                    # 0–50 % pull toward center
 
-    y_g, x_g = np.mgrid[0:h, 0:w]
-    rx = x_g.astype(np.float32) - cx
-    ry = y_g.astype(np.float32) - cy
+    y_g, x_g = numpy.mgrid[0:h, 0:w]
+    rx = x_g.astype(numpy.float32) - cx
+    ry = y_g.astype(numpy.float32) - cy
     # All four channels, like Spin: the caller writes back a (H, W, 4) array
     # (with 3 here, every Zoom blur raised a broadcast ValueError).
-    all_chs = np.stack([arr[:, :, c].astype(np.float32) for c in range(4)])  # (4,H,W) once
+    all_chs = numpy.stack([arr[:, :, c].astype(numpy.float32) for c in range(4)])  # (4,H,W) once
 
-    t_vals = np.linspace(1.0 - max_scale, 1.0, n)
+    t_vals = numpy.linspace(1.0 - max_scale, 1.0, n)
 
-    acc = np.zeros((h, w, 4), dtype=np.float32)
+    acc = numpy.zeros((h, w, 4), dtype=numpy.float32)
     for t in t_vals:
-        sx = np.clip(t * rx + cx, 0, w - 1)
-        sy = np.clip(t * ry + cy, 0, h - 1)
+        sx = numpy.clip(t * rx + cx, 0, w - 1)
+        sy = numpy.clip(t * ry + cy, 0, h - 1)
         acc += _bilinear_sample_all(all_chs, sy, sx, h, w)
 
-    return np.clip(acc / n, 0, 255).astype(np.uint8)
+    return numpy.clip(acc / n, 0, 255).astype(numpy.uint8)
 
 
 # ── public apply function ─────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ def apply_radial_blur(src: QImage, mode: str, amount: int) -> QImage:
     img = _to_argb32(src)
 
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
 
         blurred = _apply_spin_np(arr, amount) if mode == "Spin" else _apply_zoom_np(arr, amount)

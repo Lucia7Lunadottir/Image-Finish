@@ -42,15 +42,15 @@ class _HistWorker(QRunnable):
     def run(self):
         try:
             if self._arr is not None:
-                import numpy as np
+                import numpy
                 arr = self._arr
                 mask = arr[..., 3] > 0
-                r_hist = np.bincount(arr[..., 2][mask].flatten(), minlength=256).tolist()
-                g_hist = np.bincount(arr[..., 1][mask].flatten(), minlength=256).tolist()
-                b_hist = np.bincount(arr[..., 0][mask].flatten(), minlength=256).tolist()
+                r_hist = numpy.bincount(arr[..., 2][mask].flatten(), minlength=256).tolist()
+                g_hist = numpy.bincount(arr[..., 1][mask].flatten(), minlength=256).tolist()
+                b_hist = numpy.bincount(arr[..., 0][mask].flatten(), minlength=256).tolist()
                 lum = (0.299 * arr[..., 2] + 0.587 * arr[..., 1]
-                       + 0.114 * arr[..., 0]).astype(np.uint8)
-                lum_hist = np.bincount(lum[mask].flatten(), minlength=256).tolist()
+                       + 0.114 * arr[..., 0]).astype(numpy.uint8)
+                lum_hist = numpy.bincount(lum[mask].flatten(), minlength=256).tolist()
             else:
                 img = self._img
                 r_hist = [0] * 256; g_hist = [0] * 256
@@ -198,7 +198,7 @@ class HistogramPanel(QWidget):
         # Copy pixel data on GUI thread (fast), compute histograms in background
         img = composite.convertToFormat(QImage.Format.Format_ARGB32)
         try:
-            import numpy as np
+            import numpy
             from core.pixel_buffer import qimage_argb_view
             pixel_data = qimage_argb_view(img, writable=False)[:, :img.width(), :].copy()
         except ImportError:

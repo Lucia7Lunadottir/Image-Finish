@@ -5,7 +5,7 @@ on an 8K image used to preview as a 50 px one); the final full-resolution
 pass renders the parameters frozen at OK, not the widgets; random filters
 (clouds...) show the pattern that will be applied; OK inside the debounce
 window applies the current settings; captions are translated."""
-import numpy as np
+import numpy
 import pytest
 from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtWidgets import QLabel
@@ -25,7 +25,7 @@ def _layer(w=40, h=30):
 def _arr(img):
     img = img.convertToFormat(QImage.Format.Format_ARGB32)
     ptr = img.constBits(); ptr.setsize(img.sizeInBytes())
-    return np.frombuffer(ptr, np.uint8).reshape(img.height(), img.bytesPerLine() // 4, 4)[:, :img.width()].copy()
+    return numpy.frombuffer(ptr, numpy.uint8).reshape(img.height(), img.bytesPerLine() // 4, 4)[:, :img.width()].copy()
 
 
 def _galleries():
@@ -81,10 +81,10 @@ def test_spatial_params_follow_the_preview_proxy(qapp):
 
 
 def test_final_pass_uses_params_frozen_at_ok(qapp, monkeypatch):
-    import ui.preview_canvas_base as pcb
+    import ui.preview_canvas_base as preview_canvas_base
     from ui.pixelate_dialog import PixelateDialog, Mosaic
     captured = {}
-    monkeypatch.setattr(pcb, "start_full_res_worker",
+    monkeypatch.setattr(preview_canvas_base, "start_full_res_worker",
                         lambda dialog, work, done, err: captured.update(work=work, done=done))
     layer = _layer(3200, 40)
     full_src = _arr(layer.image)
@@ -96,7 +96,7 @@ def test_final_pass_uses_params_frozen_at_ok(qapp, monkeypatch):
     captured["done"]()
     from ui.filter_gallery import FilterContext
     expected = Mosaic().apply(full_src, {"size": 12}, FilterContext())
-    assert np.array_equal(_arr(layer.image)[..., :3], expected[..., :3])
+    assert numpy.array_equal(_arr(layer.image)[..., :3], expected[..., :3])
 
 
 def test_ok_inside_the_debounce_window_applies_current_settings(qapp):
@@ -109,7 +109,7 @@ def test_ok_inside_the_debounce_window_applies_current_settings(qapp):
     assert dlg._timer.isActive()
     dlg.accept()
     expected = HighPass().apply(src, {"radius": 3}, FilterContext())
-    assert np.array_equal(_arr(layer.image), expected)
+    assert numpy.array_equal(_arr(layer.image), expected)
 
 
 @pytest.mark.parametrize("mode", ["clouds", "diff_clouds", "fibers", "wood"])
@@ -119,9 +119,9 @@ def test_random_render_filters_apply_what_they_preview(qapp, mode):
     dlg = RenderDialog(layer, mode, lambda: None)
     shown = _arr(dlg.preview_img)
     dlg._apply_effect()                          # a re-render (slider tick) keeps the pattern
-    assert np.array_equal(_arr(dlg.preview_img), shown)
+    assert numpy.array_equal(_arr(dlg.preview_img), shown)
     dlg.accept()
-    assert np.array_equal(_arr(layer.image), shown)
+    assert numpy.array_equal(_arr(layer.image), shown)
 
 
 def test_liquify_stroke_and_undo(qapp):
@@ -133,8 +133,8 @@ def test_liquify_stroke_and_undo(qapp):
     liq.push_undo()
     assert liq.warp(20, 15, 28, 15, dlg._params())
     dlg._apply_effect()
-    assert not np.array_equal(_arr(dlg.preview_img), before)
+    assert not numpy.array_equal(_arr(dlg.preview_img), before)
     dlg._liquify_undo()
     dlg._apply_effect()
-    assert np.array_equal(_arr(dlg.preview_img), before)
+    assert numpy.array_equal(_arr(dlg.preview_img), before)
     dlg.reject()

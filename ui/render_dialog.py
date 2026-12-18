@@ -2,7 +2,7 @@
 import math
 import random
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import Qt, QPointF
 from PyQt6.QtGui import QBrush, QColor, QImage, QPainter, QPainterPath, QPen, QRadialGradient
 
@@ -16,12 +16,12 @@ def _generate_noise_image(w, h, rng, octaves=6, scale_x=None, scale_y=None):
     """True gradient noise (Perlin Noise) via NumPy for ideal clouds.
     `rng` (a numpy RandomState) makes it repeatable: the same seed gives
     the preview and the applied result the same pattern."""
-    res = np.zeros((h, w), dtype=np.float32)
+    res = numpy.zeros((h, w), dtype=numpy.float32)
     base_sx = scale_x if scale_x else max(w, h) / 3.0
     base_sy = scale_y if scale_y else max(w, h) / 3.0
     amp = 1.0
     
-    y_coords, x_coords = np.mgrid[0:h:1, 0:w:1]
+    y_coords, x_coords = numpy.mgrid[0:h:1, 0:w:1]
     
     for i in range(octaves):
         sx = max(1.0, base_sx)
@@ -35,9 +35,9 @@ def _generate_noise_image(w, h, rng, octaves=6, scale_x=None, scale_y=None):
         x1 = x0 + 1
         y1 = y0 + 1
         
-        angles = rng.rand(y1.max()+1, x1.max()+1) * 2 * np.pi
-        gx = np.cos(angles)
-        gy = np.sin(angles)
+        angles = rng.rand(y1.max()+1, x1.max()+1) * 2 * numpy.pi
+        gx = numpy.cos(angles)
+        gy = numpy.sin(angles)
         
         g00 = gx[y0, x0] * (x - x0) + gy[y0, x0] * (y - y0)
         g10 = gx[y0, x1] * (x - x1) + gy[y0, x1] * (y - y0)
@@ -62,7 +62,7 @@ def _generate_noise_image(w, h, rng, octaves=6, scale_x=None, scale_y=None):
 
 
 def _blend(fg_bgr, bg_bgr, t):
-    return bg_bgr + (fg_bgr - bg_bgr) * t[..., np.newaxis]
+    return bg_bgr + (fg_bgr - bg_bgr) * t[..., numpy.newaxis]
 
 
 class Clouds(FilterMode):
@@ -70,12 +70,12 @@ class Clouds(FilterMode):
 
     def _color_noise(self, src, ctx):
         h, w = src.shape[:2]
-        noise = _generate_noise_image(w, h, ctx.rng(), octaves=7).astype(np.float32)
-        return _blend(ctx.bgr(ctx.fg, np.float32), ctx.bgr(ctx.bg, np.float32), noise)
+        noise = _generate_noise_image(w, h, ctx.rng(), octaves=7).astype(numpy.float32)
+        return _blend(ctx.bgr(ctx.fg, numpy.float32), ctx.bgr(ctx.bg, numpy.float32), noise)
 
     def apply(self, src, p, ctx):
         res = src.copy()
-        res[..., :3] = self._color_noise(src, ctx).astype(np.uint8)
+        res[..., :3] = self._color_noise(src, ctx).astype(numpy.uint8)
         res[..., 3] = 255      # opaque even on an empty layer
         return res
 
@@ -85,7 +85,7 @@ class DifferenceClouds(Clouds):
 
     def apply(self, src, p, ctx):
         res = src.copy()
-        res[..., :3] = np.abs(src[..., :3].astype(np.float32) - self._color_noise(src, ctx)).astype(np.uint8)
+        res[..., :3] = numpy.abs(src[..., :3].astype(numpy.float32) - self._color_noise(src, ctx)).astype(numpy.uint8)
         res[..., 3] = 255
         return res
 
@@ -99,8 +99,8 @@ class Fibers(FilterMode):
         res = src.copy()
         h, w = src.shape[:2]
         noise = _generate_noise_image(w, h, ctx.rng(), octaves=5, scale_x=w / 10.0, scale_y=h / (p["strength"] * 5.0))
-        noise = np.clip((noise - 0.5) * (p["variance"] / 16.0) + 0.5, 0, 1)
-        res[..., :3] = _blend(ctx.bgr(ctx.fg, np.float32), ctx.bgr(ctx.bg, np.float32), noise).astype(np.uint8)
+        noise = numpy.clip((noise - 0.5) * (p["variance"] / 16.0) + 0.5, 0, 1)
+        res[..., :3] = _blend(ctx.bgr(ctx.fg, numpy.float32), ctx.bgr(ctx.bg, numpy.float32), noise).astype(numpy.uint8)
         res[..., 3] = 255
         return res
 
@@ -116,23 +116,23 @@ class Wood(FilterMode):
         h, w = src.shape[:2]
         rings, turb = p["rings"], p["turbulence"] / 100.0
         rng = ctx.rng()
-        Y, X = np.ogrid[:h, :w]
+        Y, X = numpy.ogrid[:h, :w]
         if p["type"] == 0:
-            noise = _generate_noise_image(w, h, rng, octaves=5).astype(np.float32)
+            noise = _generate_noise_image(w, h, rng, octaves=5).astype(numpy.float32)
             dx = X - w / 2 + (noise - 0.5) * turb * w
             dy = Y - h / 2 + (noise - 0.5) * turb * h
-            r = np.hypot(dx, dy)
-            ring_val = (np.sin(r * rings / max(w, h) * 2 * np.pi) + 1) / 2.0
-            grain = (np.sin((r + (noise - 0.5) * turb * w * 0.5) * rings * 10 / max(w, h) * 2 * np.pi) + 1) / 2.0
+            r = numpy.hypot(dx, dy)
+            ring_val = (numpy.sin(r * rings / max(w, h) * 2 * numpy.pi) + 1) / 2.0
+            grain = (numpy.sin((r + (noise - 0.5) * turb * w * 0.5) * rings * 10 / max(w, h) * 2 * numpy.pi) + 1) / 2.0
             val = ring_val * 0.6 + grain * 0.2 + noise * 0.2
-            c1, c2 = np.array([30, 60, 100]), np.array([80, 140, 200])
+            c1, c2 = numpy.array([30, 60, 100]), numpy.array([80, 140, 200])
         else:
-            base = _generate_noise_image(w, h, rng, octaves=6, scale_x=max(10, w / rings), scale_y=max(50, h / 2.0)).astype(np.float32)
-            distort = _generate_noise_image(w, h, rng, octaves=4, scale_x=50, scale_y=50).astype(np.float32)
-            X_dist = np.clip(X + (distort - 0.5) * turb * 100, 0, w - 1).astype(int)
-            val = np.power(np.abs(base[Y, X_dist] - 0.5) * 2.0, 0.5 + turb)    # deep cracks
-            c1, c2 = np.array([15, 25, 40]), np.array([50, 80, 110])
-        res[..., :3] = (c1 + (c2 - c1) * val[..., np.newaxis]).astype(np.uint8)
+            base = _generate_noise_image(w, h, rng, octaves=6, scale_x=max(10, w / rings), scale_y=max(50, h / 2.0)).astype(numpy.float32)
+            distort = _generate_noise_image(w, h, rng, octaves=4, scale_x=50, scale_y=50).astype(numpy.float32)
+            X_dist = numpy.clip(X + (distort - 0.5) * turb * 100, 0, w - 1).astype(int)
+            val = numpy.power(numpy.abs(base[Y, X_dist] - 0.5) * 2.0, 0.5 + turb)    # deep cracks
+            c1, c2 = numpy.array([15, 25, 40]), numpy.array([50, 80, 110])
+        res[..., :3] = (c1 + (c2 - c1) * val[..., numpy.newaxis]).astype(numpy.uint8)
         res[..., 3] = 255
         return res
 

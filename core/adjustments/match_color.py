@@ -7,19 +7,19 @@ from ui.adjustments_dialog import _to_argb32, _const_arr, _in_place_arr, _Adjust
 
 def _to_float_bgr(img: QImage):
     """Return H×W×3 float32 numpy array (BGR, 0..1) from an ARGB32 QImage."""
-    import numpy as np
-    arr = _const_arr(img).astype(np.float32) / 255.0
+    import numpy
+    arr = _const_arr(img).astype(numpy.float32) / 255.0
     return arr[:, :, :3]          # drop alpha, keep BGR
 
 
 def _rgb_to_lab(bgr):
     """float32 H×W×3 BGR [0..1] → (L*, a*, b*) each float32 H×W."""
-    import numpy as np
+    import numpy
 
     B, G, R = bgr[:, :, 0], bgr[:, :, 1], bgr[:, :, 2]
 
     def lin(c):   # sRGB → linear
-        return np.where(c > 0.04045,
+        return numpy.where(c > 0.04045,
                         ((c + 0.055) / 1.055) ** 2.4,
                         c / 12.92)
 
@@ -32,7 +32,7 @@ def _rgb_to_lab(bgr):
     X /= 0.95047;  Z /= 1.08883       # normalise by D65 white point (Y=1)
 
     def f(t):
-        return np.where(t > 0.008856, t ** (1.0 / 3.0), 7.787 * t + 16.0 / 116.0)
+        return numpy.where(t > 0.008856, t ** (1.0 / 3.0), 7.787 * t + 16.0 / 116.0)
 
     fx, fy, fz = f(X), f(Y), f(Z)
     return 116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)
@@ -40,14 +40,14 @@ def _rgb_to_lab(bgr):
 
 def _lab_to_bgr(L, a, b):
     """(L*, a*, b*) float32 H×W → float32 H×W×3 BGR, clipped to [0..1]."""
-    import numpy as np
+    import numpy
 
     fy = (L + 16.0) / 116.0
     fx = a / 500.0 + fy
     fz = fy - b / 200.0
 
     def finv(t):
-        return np.where(t > 0.20690, t ** 3.0,
+        return numpy.where(t > 0.20690, t ** 3.0,
                         (t - 16.0 / 116.0) / 7.787)
 
     X = finv(fx) * 0.95047
@@ -59,12 +59,12 @@ def _lab_to_bgr(L, a, b):
     Bl =  0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z
 
     def gamma(c):
-        c = np.clip(c, 0.0, 1.0)
-        return np.where(c > 0.0031308,
+        c = numpy.clip(c, 0.0, 1.0)
+        return numpy.where(c > 0.0031308,
                         1.055 * c ** (1.0 / 2.4) - 0.055,
                         12.92 * c)
 
-    out = np.zeros(L.shape + (3,), dtype=np.float32)
+    out = numpy.zeros(L.shape + (3,), dtype=numpy.float32)
     out[:, :, 0] = gamma(Bl)
     out[:, :, 1] = gamma(Gl)
     out[:, :, 2] = gamma(Rl)
@@ -79,7 +79,7 @@ def apply_match_color(src: QImage, source_img: QImage,
     fade in [0..100]: 0 = full match, 100 = original unchanged."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
 
         src_a32 = _to_argb32(source_img)
         tgt_bgr = _to_float_bgr(img)
@@ -100,7 +100,7 @@ def apply_match_color(src: QImage, source_img: QImage,
         a2 = transfer(ta, sa, ci_scale)
         b2 = transfer(tb, sb, ci_scale)
 
-        matched_bgr = np.clip(_lab_to_bgr(L2, a2, b2), 0.0, 1.0)
+        matched_bgr = numpy.clip(_lab_to_bgr(L2, a2, b2), 0.0, 1.0)
 
         # Fade: blend matched ↔ original
         blend = 1.0 - fade / 100.0
@@ -108,7 +108,7 @@ def apply_match_color(src: QImage, source_img: QImage,
 
         img = img.copy()
         arr = _in_place_arr(img)
-        arr[:, :, :3] = np.clip(result_bgr * 255.0, 0, 255).astype(np.uint8)
+        arr[:, :, :3] = numpy.clip(result_bgr * 255.0, 0, 255).astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

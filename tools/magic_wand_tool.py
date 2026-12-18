@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint, Qt, QRect, QRectF
 from PyQt6.QtGui import QImage, QPainterPath
 from tools.base_tool import AbstractAsyncTool
@@ -15,7 +15,7 @@ class AbstractSelectionTool(AbstractAsyncTool, LassoMixin):
     Contains methods for safe memory copying and mask vectorization.
     """
     CONTEXT_MENU = "selection"
-    def _get_safe_layer_snapshot(self, layer) -> tuple[QImage, np.ndarray] | None:
+    def _get_safe_layer_snapshot(self, layer) -> tuple[QImage, numpy.ndarray] | None:
         """Creates an isolated copy of layer pixels, preventing leaks and C++ core crashes."""
         try:
             img = layer.mask if (getattr(layer, "editing_mask", False) and getattr(layer, "mask", None) is not None) else layer.image
@@ -34,7 +34,7 @@ class AbstractSelectionTool(AbstractAsyncTool, LassoMixin):
             logger.exception("Error creating safe memory snapshot")
             return None
 
-    def _convert_mask_to_path(self, mask: np.ndarray, layer_offset: QPoint) -> QPainterPath:
+    def _convert_mask_to_path(self, mask: numpy.ndarray, layer_offset: QPoint) -> QPainterPath:
         """Converts a NumPy pixel matrix into an optimized QPainterPath vector contour."""
         from core.pixel_buffer import mask_to_path
         return mask_to_path(mask, layer_offset)
@@ -101,9 +101,9 @@ class MagicWandTool(AbstractSelectionTool):
         contiguous = kwargs.get('contiguous')
 
         h, w, _ = np_data.shape
-        R = np_data[..., 0].astype(np.int32)
-        G = np_data[..., 1].astype(np.int32)
-        B = np_data[..., 2].astype(np.int32)
+        R = np_data[..., 0].astype(numpy.int32)
+        G = np_data[..., 1].astype(numpy.int32)
+        B = np_data[..., 2].astype(numpy.int32)
         A = np_data[..., 3]
 
         max_dist_sq = 255**2 * 3
@@ -113,10 +113,10 @@ class MagicWandTool(AbstractSelectionTool):
         color_mask = (dist_sq <= tolerance_sq) & (A > 0)
 
         if not color_mask[cy, cx]:
-            return np.zeros((h, w), dtype=bool)
+            return numpy.zeros((h, w), dtype=bool)
 
         if contiguous:
-            visited = np.zeros((h, w), dtype=bool)
+            visited = numpy.zeros((h, w), dtype=bool)
             stack = [(cy, cx)]
             visited[cy, cx] = True
             color_mask[cy, cx] = False
@@ -140,7 +140,7 @@ class MagicWandTool(AbstractSelectionTool):
     def _on_calculation_finished(self, mask_result, doc, opts):
         """This method is called automatically in the GUI thread when computation is done."""
         layer = doc.get_active_layer()
-        if not layer or mask_result is None or not np.any(mask_result):
+        if not layer or mask_result is None or not numpy.any(mask_result):
             return
         path = self._convert_mask_to_path(mask_result, layer.offset)
         self._apply_path(doc, path, opts)
@@ -176,7 +176,7 @@ class QuickSelectionTool(AbstractSelectionTool):
 
             self._dragging = True
             self._active_layer = layer
-            self._live_mask = np.zeros((np_data.shape[0], np_data.shape[1]), dtype=bool)
+            self._live_mask = numpy.zeros((np_data.shape[0], np_data.shape[1]), dtype=bool)
             
             self._process_brush_step(pos, np_data, opts)
         except Exception:
@@ -195,7 +195,7 @@ class QuickSelectionTool(AbstractSelectionTool):
         self._dragging = False
 
         try:
-            if self._live_mask is not None and np.any(self._live_mask) and self._active_layer:
+            if self._live_mask is not None and numpy.any(self._live_mask) and self._active_layer:
                 path = self._convert_mask_to_path(self._live_mask, self._active_layer.offset)
                 self._apply_path(doc, path, opts)
         except Exception:
@@ -212,7 +212,7 @@ class QuickSelectionTool(AbstractSelectionTool):
         if not (0 <= cx < w and 0 <= cy < h):
             return
 
-        target_color = np_data[cy, cx, :3].astype(np.int32)
+        target_color = np_data[cy, cx, :3].astype(numpy.int32)
         brush_size = max(1, opts.get("brush_size", 20))
         radius = int(brush_size * 1.5)
         tolerance = opts.get("fill_tolerance", 32)
@@ -226,7 +226,7 @@ class QuickSelectionTool(AbstractSelectionTool):
         
         local_mask = (dist_sq <= tol_sq) & (roi[..., 3] > 0)
         
-        Y, X = np.ogrid[y1 - cy : y2 - cy, x1 - cx : x2 - cx]
+        Y, X = numpy.ogrid[y1 - cy : y2 - cy, x1 - cx : x2 - cx]
         local_mask &= ((X**2 + Y**2) <= radius**2)
 
         self._live_mask[y1:y2, x1:x2] |= local_mask
@@ -297,7 +297,7 @@ class ObjectSelectionTool(AbstractSelectionTool):
             center_zone = roi[cy1:cy2, cx1:cx2]
 
             if center_zone.size > 0:
-                avg_color = np.median(center_zone[..., :3], axis=(0, 1))
+                avg_color = numpy.median(center_zone[..., :3], axis=(0, 1))
             else:
                 avg_color = roi[rh // 2, rw // 2, :3]
 
@@ -306,8 +306,8 @@ class ObjectSelectionTool(AbstractSelectionTool):
             
             local_mask = (dist_sq <= tolerance_sq) & (roi[..., 3] > 0)
 
-            if np.any(local_mask):
-                global_mask = np.zeros((img.height(), img.width()), dtype=bool)
+            if numpy.any(local_mask):
+                global_mask = numpy.zeros((img.height(), img.width()), dtype=bool)
                 global_mask[y1:y2+1, x1:x2+1] = local_mask
                 
                 path = self._convert_mask_to_path(global_mask, layer.offset)

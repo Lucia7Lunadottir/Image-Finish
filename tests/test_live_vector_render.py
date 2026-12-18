@@ -91,7 +91,7 @@ def test_render_view_applies_adjustment_layer_above_shape():
 
 
 def test_render_view_adjustment_mask_lines_up_at_zoom():
-    import numpy as np
+    import numpy
     from core.pixel_buffer import qimage_argb_view
     doc = Document(40, 40)
     adj = doc.add_layer(name="inv", layer_cls=AdjustmentLayer)

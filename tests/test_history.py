@@ -52,8 +52,8 @@ def test_cow_snapshot_isolation(qapp):
 
 
 def test_undo_redo_roundtrip(main_window):
-    from core.document import Document as Doc
-    main_window._add_tab(Doc(100, 80), "t")
+    from core.document import Document
+    main_window._add_tab(Document(100, 80), "t")
     w = main_window
     w._document.layers[0].image.fill(QColor(1, 2, 3))
     w._push_history("fill", modified_index=0)

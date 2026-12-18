@@ -20,7 +20,7 @@ resolution), and a real crash bug found while auditing this family
 (ColorLookupDialog referenced a never-assigned self._image whenever used
 as a destructive filter — see core/adjustments/color_lookup.py).
 """
-import numpy as np
+import numpy
 import pytest
 from PyQt6.QtCore import QEventLoop, QTimer
 from PyQt6.QtGui import QImage, QColor

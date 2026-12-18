@@ -15,23 +15,23 @@ def apply_channel_mixer(src: QImage,
     If monochrome: all output channels use the Red row."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        R = arr[:, :, 2].astype(np.float32)
-        G = arr[:, :, 1].astype(np.float32)
-        B = arr[:, :, 0].astype(np.float32)
+        R = arr[:, :, 2].astype(numpy.float32)
+        G = arr[:, :, 1].astype(numpy.float32)
+        B = arr[:, :, 0].astype(numpy.float32)
         c = 1.0 / 100.0
-        OR = np.clip(R * rR * c + G * rG * c + B * rB * c, 0, 255)
+        OR = numpy.clip(R * rR * c + G * rG * c + B * rB * c, 0, 255)
         if monochrome:
-            gray = OR.astype(np.uint8)
+            gray = OR.astype(numpy.uint8)
             arr[:, :, 2] = gray;  arr[:, :, 1] = gray;  arr[:, :, 0] = gray
         else:
-            OG = np.clip(R * gR * c + G * gG * c + B * gB * c, 0, 255)
-            OB = np.clip(R * bR * c + G * bG * c + B * bB * c, 0, 255)
-            arr[:, :, 2] = OR.astype(np.uint8)
-            arr[:, :, 1] = OG.astype(np.uint8)
-            arr[:, :, 0] = OB.astype(np.uint8)
+            OG = numpy.clip(R * gR * c + G * gG * c + B * gB * c, 0, 255)
+            OB = numpy.clip(R * bR * c + G * bG * c + B * bB * c, 0, 255)
+            arr[:, :, 2] = OR.astype(numpy.uint8)
+            arr[:, :, 1] = OG.astype(numpy.uint8)
+            arr[:, :, 0] = OB.astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
         result = img.copy()

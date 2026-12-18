@@ -14,27 +14,27 @@ from core.adjustments._widgets import _FSliderRow
 
 def _box_blur_channel(ch, r: int):
     """2-D box blur via cumsum — O(n) regardless of r."""
-    import numpy as np
+    import numpy
     if r == 0:
-        return ch.astype(np.float32)
+        return ch.astype(numpy.float32)
     h, w = ch.shape
-    f = ch.astype(np.float32)
+    f = ch.astype(numpy.float32)
     # Horizontal pass
     # Prepend zero column so that cs0[j] = sum of pad[0..j-1] (exclusive-end indexing)
-    pad  = np.pad(f, ((0, 0), (r, r)), mode='edge')           # (h, w+2r)
-    cs   = np.cumsum(pad, axis=1)                              # (h, w+2r)
-    cs0  = np.concatenate([np.zeros((h, 1), dtype=np.float32), cs], axis=1)  # (h, w+2r+1)
+    pad  = numpy.pad(f, ((0, 0), (r, r)), mode='edge')           # (h, w+2r)
+    cs   = numpy.cumsum(pad, axis=1)                              # (h, w+2r)
+    cs0  = numpy.concatenate([numpy.zeros((h, 1), dtype=numpy.float32), cs], axis=1)  # (h, w+2r+1)
     f    = (cs0[:, 2*r+1:2*r+1+w] - cs0[:, :w]) / (2*r + 1)  # (h, w)
     # Vertical pass
-    pad  = np.pad(f, ((r, r), (0, 0)), mode='edge')            # (h+2r, w)
-    cs   = np.cumsum(pad, axis=0)                              # (h+2r, w)
-    cs0  = np.concatenate([np.zeros((1, w), dtype=np.float32), cs], axis=0)  # (h+2r+1, w)
+    pad  = numpy.pad(f, ((r, r), (0, 0)), mode='edge')            # (h+2r, w)
+    cs   = numpy.cumsum(pad, axis=0)                              # (h+2r, w)
+    cs0  = numpy.concatenate([numpy.zeros((1, w), dtype=numpy.float32), cs], axis=0)  # (h+2r+1, w)
     return (cs0[2*r+1:2*r+1+h, :] - cs0[:h, :]) / (2*r + 1)  # (h, w)
 
 
 def _approx_gaussian_np(ch, sigma: float):
     """Three-pass box blur ≈ Gaussian (Kovesi algorithm, O(n))."""
-    import numpy as np
+    import numpy
     n  = 3
     wl = int(math.floor(math.sqrt((12 * sigma**2 / n) + 1)))
     if wl % 2 == 0:
@@ -44,7 +44,7 @@ def _approx_gaussian_np(ch, sigma: float):
     m  = max(0, min(n, round(
         (12 * sigma**2 - n * wl**2 - 4 * n * wl - 3 * n) / (-4 * wl - 4)
     )))
-    f = ch.astype(np.float32)
+    f = ch.astype(numpy.float32)
     for i in range(n):
         r = (wl if i < m else wu) // 2
         f = _box_blur_channel(f, r)
@@ -61,20 +61,20 @@ def apply_gaussian_blur(src: QImage, radius: float) -> QImage:
     sigma = max(radius, 0.1)
 
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
 
         try:
             from scipy.ndimage import gaussian_filter
             for c in range(4):
-                arr[:, :, c] = np.clip(
-                    gaussian_filter(arr[:, :, c].astype(np.float32), sigma), 0, 255
-                ).astype(np.uint8)
+                arr[:, :, c] = numpy.clip(
+                    gaussian_filter(arr[:, :, c].astype(numpy.float32), sigma), 0, 255
+                ).astype(numpy.uint8)
         except ImportError:
             for c in range(4):
-                arr[:, :, c] = np.clip(
+                arr[:, :, c] = numpy.clip(
                     _approx_gaussian_np(arr[:, :, c], sigma), 0, 255
-                ).astype(np.uint8)
+                ).astype(numpy.uint8)
 
         return _from_ba(ba, img)
 
@@ -116,7 +116,7 @@ class GaussianBlurDialog(_AdjustDialog):
 def apply_average(src: QImage) -> QImage:
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
         for c in range(4):
             arr[:, :, c] = int(arr[:, :, c].mean())
@@ -147,10 +147,10 @@ def apply_box_blur(src: QImage, radius: int) -> QImage:
     img = _to_argb32(src)
     r = max(1, radius)
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
         for c in range(4):
-            arr[:, :, c] = np.clip(_box_blur_channel(arr[:, :, c], r), 0, 255).astype(np.uint8)
+            arr[:, :, c] = numpy.clip(_box_blur_channel(arr[:, :, c], r), 0, 255).astype(numpy.uint8)
         return _from_ba(ba, img)
     except ImportError:
         return apply_gaussian_blur(src, float(r))
@@ -172,26 +172,26 @@ def apply_smart_blur(src: QImage, radius: int, threshold: int) -> QImage:
     img = _to_argb32(src)
     r = max(1, radius)
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
         h, w = arr.shape[:2]
 
         # Luminance for edge detection (BGRA layout: B=0 G=1 R=2)
         lum = (0.114 * arr[:, :, 0] + 0.587 * arr[:, :, 1]
-               + 0.299 * arr[:, :, 2]).astype(np.float32)
+               + 0.299 * arr[:, :, 2]).astype(numpy.float32)
 
         # Local std_dev via box filter on lum and lum² — O(n) for any radius
         mean_l    = _box_blur_channel(lum, r)
         mean_l_sq = _box_blur_channel(lum * lum, r)
-        std       = np.sqrt(np.maximum(mean_l_sq - mean_l * mean_l, 0.0))
+        std       = numpy.sqrt(numpy.maximum(mean_l_sq - mean_l * mean_l, 0.0))
 
         # threshold slider 0-100 → pixel std_dev 0-127
         smooth = std < (threshold * 1.27)
 
         for c in range(4):
-            ch = arr[:, :, c].astype(np.float32)
+            ch = arr[:, :, c].astype(numpy.float32)
             blurred = _box_blur_channel(ch, r)
-            arr[:, :, c] = np.where(smooth, np.clip(blurred, 0, 255), ch).astype(np.uint8)
+            arr[:, :, c] = numpy.where(smooth, numpy.clip(blurred, 0, 255), ch).astype(numpy.uint8)
 
         return _from_ba(ba, img)
     except ImportError:
@@ -202,23 +202,23 @@ def apply_surface_blur(src: QImage, radius: int, threshold: int) -> QImage:
     img = _to_argb32(src)
     r = max(1, radius)
     try:
-        import numpy as np
+        import numpy
         ba, arr = _bits_ba(img)
         h, w = arr.shape[:2]
 
         lum = (0.114 * arr[:, :, 0] + 0.587 * arr[:, :, 1]
-               + 0.299 * arr[:, :, 2]).astype(np.float32)
+               + 0.299 * arr[:, :, 2]).astype(numpy.float32)
         mean_l    = _box_blur_channel(lum, r)
         mean_l_sq = _box_blur_channel(lum * lum, r)
-        std       = np.sqrt(np.maximum(mean_l_sq - mean_l * mean_l, 0.0))
+        std       = numpy.sqrt(numpy.maximum(mean_l_sq - mean_l * mean_l, 0.0))
 
         t_px  = max(1.0, threshold * 1.27)
         alpha = 1.0 / (1.0 + (std / t_px) ** 2)   # Cauchy: 1 on flat, 0 on edge
 
         for c in range(4):
-            ch = arr[:, :, c].astype(np.float32)
+            ch = arr[:, :, c].astype(numpy.float32)
             blurred = _box_blur_channel(ch, r)
-            arr[:, :, c] = np.clip(alpha * blurred + (1.0 - alpha) * ch, 0, 255).astype(np.uint8)
+            arr[:, :, c] = numpy.clip(alpha * blurred + (1.0 - alpha) * ch, 0, 255).astype(numpy.uint8)
 
         return _from_ba(ba, img)
     except ImportError:
@@ -258,17 +258,17 @@ _SHAPE_KEYS = ("flt.shape.circle", "flt.shape.square", "flt.shape.triangle", "fl
 
 
 def _shape_kernel(shape: str, r: int):
-    import numpy as np
-    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    import numpy
+    y, x = numpy.mgrid[-r:r + 1, -r:r + 1]
     if shape == "Circle":
         mask = x * x + y * y <= r * r
     elif shape == "Square":
-        mask = np.ones((2 * r + 1, 2 * r + 1), dtype=bool)
+        mask = numpy.ones((2 * r + 1, 2 * r + 1), dtype=bool)
     elif shape == "Triangle":
-        mask = (np.abs(x) * 2 <= y + r)
+        mask = (numpy.abs(x) * 2 <= y + r)
     else:  # Diamond
-        mask = np.abs(x) + np.abs(y) <= r
-    k = mask.astype(np.float32)
+        mask = numpy.abs(x) + numpy.abs(y) <= r
+    k = mask.astype(numpy.float32)
     total = k.sum()
     return k / total if total > 0 else k
 
@@ -277,7 +277,7 @@ def apply_shape_blur(src: QImage, radius: int, shape: str) -> QImage:
     img = _to_argb32(src)
     r = max(1, radius)
     try:
-        import numpy as np
+        import numpy
         from numpy.fft import rfft2, irfft2
 
         ba, arr  = _bits_ba(img)
@@ -285,19 +285,19 @@ def apply_shape_blur(src: QImage, radius: int, shape: str) -> QImage:
         pad      = r
         h, w     = arr.shape[:2]
 
-        padded0  = np.pad(arr[:, :, 0].astype(np.float32), pad, mode='edge')
+        padded0  = numpy.pad(arr[:, :, 0].astype(numpy.float32), pad, mode='edge')
         ph, pw   = padded0.shape
 
-        k            = np.zeros((ph, pw), dtype=np.float32)
+        k            = numpy.zeros((ph, pw), dtype=numpy.float32)
         kh, kw       = kernel.shape
         k[:kh, :kw]  = kernel
-        k            = np.roll(np.roll(k, -pad, axis=0), -pad, axis=1)
+        k            = numpy.roll(numpy.roll(k, -pad, axis=0), -pad, axis=1)
         K_fft        = rfft2(k)
 
         for c in range(4):
-            padded  = np.pad(arr[:, :, c].astype(np.float32), pad, mode='edge')
+            padded  = numpy.pad(arr[:, :, c].astype(numpy.float32), pad, mode='edge')
             blurred = irfft2(rfft2(padded) * K_fft, s=padded.shape)
-            arr[:, :, c] = np.clip(blurred[pad:pad + h, pad:pad + w], 0, 255).astype(np.uint8)
+            arr[:, :, c] = numpy.clip(blurred[pad:pad + h, pad:pad + w], 0, 255).astype(numpy.uint8)
 
         return _from_ba(ba, img)
     except ImportError:
@@ -329,20 +329,20 @@ class ShapeBlurDialog(_AdjustDialog):
 
 
 def _lens_kernel(r: int, curvature: int):
-    import numpy as np
-    y, x  = np.mgrid[-r:r + 1, -r:r + 1]
-    dist  = np.sqrt(x * x + y * y).astype(np.float32)
-    theta = np.arctan2(y.astype(np.float32), x.astype(np.float32))
+    import numpy
+    y, x  = numpy.mgrid[-r:r + 1, -r:r + 1]
+    dist  = numpy.sqrt(x * x + y * y).astype(numpy.float32)
+    theta = numpy.arctan2(y.astype(numpy.float32), x.astype(numpy.float32))
 
     # Hexagonal boundary in polar coords (vertices at 0°, 60°, 120°, …)
-    theta_mod  = theta % (np.pi / 3)
-    r_hex      = r * np.cos(np.pi / 6) / np.cos(theta_mod - np.pi / 6)
+    theta_mod  = theta % (numpy.pi / 3)
+    r_hex      = r * numpy.cos(numpy.pi / 6) / numpy.cos(theta_mod - numpy.pi / 6)
 
     # Lerp: 0 → hexagon  …  100 → circle
     c          = curvature / 100.0
     r_boundary = (1.0 - c) * r_hex + c * r
 
-    k     = (dist <= r_boundary).astype(np.float32)
+    k     = (dist <= r_boundary).astype(numpy.float32)
     total = k.sum()
     return k / total if total > 0 else k
 
@@ -351,7 +351,7 @@ def apply_lens_blur(src: QImage, radius: int, curvature: int) -> QImage:
     img = _to_argb32(src)
     r   = max(1, radius)
     try:
-        import numpy as np
+        import numpy
         from numpy.fft import rfft2, irfft2
 
         ba, arr  = _bits_ba(img)
@@ -359,18 +359,18 @@ def apply_lens_blur(src: QImage, radius: int, curvature: int) -> QImage:
         pad      = r
         h, w     = arr.shape[:2]
 
-        padded0      = np.pad(arr[:, :, 0].astype(np.float32), pad, mode='edge')
+        padded0      = numpy.pad(arr[:, :, 0].astype(numpy.float32), pad, mode='edge')
         ph, pw       = padded0.shape
-        k            = np.zeros((ph, pw), dtype=np.float32)
+        k            = numpy.zeros((ph, pw), dtype=numpy.float32)
         kh, kw       = kernel.shape
         k[:kh, :kw]  = kernel
-        k            = np.roll(np.roll(k, -pad, axis=0), -pad, axis=1)
+        k            = numpy.roll(numpy.roll(k, -pad, axis=0), -pad, axis=1)
         K_fft        = rfft2(k)
 
         for c in range(4):
-            padded  = np.pad(arr[:, :, c].astype(np.float32), pad, mode='edge')
+            padded  = numpy.pad(arr[:, :, c].astype(numpy.float32), pad, mode='edge')
             blurred = irfft2(rfft2(padded) * K_fft, s=padded.shape)
-            arr[:, :, c] = np.clip(blurred[pad:pad + h, pad:pad + w], 0, 255).astype(np.uint8)
+            arr[:, :, c] = numpy.clip(blurred[pad:pad + h, pad:pad + w], 0, 255).astype(numpy.uint8)
 
         return _from_ba(ba, img)
     except ImportError:

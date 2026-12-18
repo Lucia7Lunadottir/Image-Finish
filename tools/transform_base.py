@@ -16,7 +16,7 @@ mouse handling) and hook their own extra state into `_clear_tool_state`.
 import math
 from contextlib import contextmanager
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import QImage, QPainter, QPainterPath, QPolygonF, QTransform
 
@@ -299,7 +299,7 @@ class MeshWarpTool(TransformTool):
         if not self._patches:
             return
         xs, ys = self._calc_grid(11, 11)
-        min_x, max_x, min_y, max_y = np.min(xs), np.max(xs), np.min(ys), np.max(ys)
+        min_x, max_x, min_y, max_y = numpy.min(xs), numpy.max(xs), numpy.min(ys), numpy.max(ys)
         out_w = int(math.ceil(max_x - min_x)) + 2
         out_h = int(math.ceil(max_y - min_y)) + 2
         if out_w <= 0 or out_h <= 0:

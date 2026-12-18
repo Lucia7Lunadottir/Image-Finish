@@ -11,12 +11,12 @@ def apply_exposure(src: QImage, exposure: float, offset: float,
     gamma correction [0.1..9.99].  Identity at all defaults = 0 / 0 / 1.0."""
     img = _to_argb32(src)
     try:
-        import numpy as np
-        v      = np.arange(256, dtype=np.float32) / 255.0
+        import numpy
+        v      = numpy.arange(256, dtype=numpy.float32) / 255.0
         linear = v ** 2.2
-        linear = np.clip(linear * (2.0 ** exposure) + offset, 0.0, None)
+        linear = numpy.clip(linear * (2.0 ** exposure) + offset, 0.0, None)
         linear = linear ** (1.0 / gamma)
-        lut    = np.clip(linear ** (1.0 / 2.2) * 255.0, 0, 255).astype(np.uint8)
+        lut    = numpy.clip(linear ** (1.0 / 2.2) * 255.0, 0, 255).astype(numpy.uint8)
         img = img.copy()
         arr = _in_place_arr(img)
         arr[:, :, :3] = lut[arr[:, :, :3]]

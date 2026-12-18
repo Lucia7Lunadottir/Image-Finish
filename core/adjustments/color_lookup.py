@@ -86,34 +86,34 @@ def apply_color_lookup(src: QImage, lut: dict, intensity: int) -> QImage:
 
     # ── numpy path ────────────────────────────────────────────────────────────
     try:
-        import numpy as np
+        import numpy
 
-        lut_arr = np.array(data, dtype=np.float32)  # (N^3, 3)
+        lut_arr = numpy.array(data, dtype=numpy.float32)  # (N^3, 3)
 
         img = img.copy()
         ptr = img.bits()
         ptr.setsize(img.sizeInBytes())
-        arr = np.frombuffer(ptr, dtype=np.uint8).reshape((img.height(), img.width(), 4))
-        B_in = arr[:, :, 0].astype(np.float32) / 255.0
-        G_in = arr[:, :, 1].astype(np.float32) / 255.0
-        R_in = arr[:, :, 2].astype(np.float32) / 255.0
+        arr = numpy.frombuffer(ptr, dtype=numpy.uint8).reshape((img.height(), img.width(), 4))
+        B_in = arr[:, :, 0].astype(numpy.float32) / 255.0
+        G_in = arr[:, :, 1].astype(numpy.float32) / 255.0
+        R_in = arr[:, :, 2].astype(numpy.float32) / 255.0
 
         if lut["is_3d"]:
             # Reshape to (B, G, R, 3) — R-index varies fastest in .cube spec
             lut3 = lut_arr.reshape(size, size, size, 3)  # axes: b, g, r
 
             s = size - 1
-            ri = np.clip(R_in * s, 0.0, s)
-            gi = np.clip(G_in * s, 0.0, s)
-            bi = np.clip(B_in * s, 0.0, s)
+            ri = numpy.clip(R_in * s, 0.0, s)
+            gi = numpy.clip(G_in * s, 0.0, s)
+            bi = numpy.clip(B_in * s, 0.0, s)
 
-            r0 = np.floor(ri).astype(np.int32); r1 = np.minimum(r0 + 1, s)
-            g0 = np.floor(gi).astype(np.int32); g1 = np.minimum(g0 + 1, s)
-            b0 = np.floor(bi).astype(np.int32); b1 = np.minimum(b0 + 1, s)
+            r0 = numpy.floor(ri).astype(numpy.int32); r1 = numpy.minimum(r0 + 1, s)
+            g0 = numpy.floor(gi).astype(numpy.int32); g1 = numpy.minimum(g0 + 1, s)
+            b0 = numpy.floor(bi).astype(numpy.int32); b1 = numpy.minimum(b0 + 1, s)
 
-            rf = (ri - r0)[..., np.newaxis]
-            gf = (gi - g0)[..., np.newaxis]
-            bf = (bi - b0)[..., np.newaxis]
+            rf = (ri - r0)[..., numpy.newaxis]
+            gf = (gi - g0)[..., numpy.newaxis]
+            bf = (bi - b0)[..., numpy.newaxis]
 
             # Trilinear interpolation
             out = (lut3[b0, g0, r0] * (1 - rf) * (1 - gf) * (1 - bf) +
@@ -130,24 +130,24 @@ def apply_color_lookup(src: QImage, lut: dict, intensity: int) -> QImage:
             # 1D LUT: apply per-channel
             lut1 = lut_arr  # (N, 3)
             s = size - 1
-            ri = np.clip(R_in * s, 0.0, s)
-            gi = np.clip(G_in * s, 0.0, s)
-            bi = np.clip(B_in * s, 0.0, s)
-            r0 = np.floor(ri).astype(np.int32); r1 = np.minimum(r0 + 1, s)
-            g0 = np.floor(gi).astype(np.int32); g1 = np.minimum(g0 + 1, s)
-            b0 = np.floor(bi).astype(np.int32); b1 = np.minimum(b0 + 1, s)
+            ri = numpy.clip(R_in * s, 0.0, s)
+            gi = numpy.clip(G_in * s, 0.0, s)
+            bi = numpy.clip(B_in * s, 0.0, s)
+            r0 = numpy.floor(ri).astype(numpy.int32); r1 = numpy.minimum(r0 + 1, s)
+            g0 = numpy.floor(gi).astype(numpy.int32); g1 = numpy.minimum(g0 + 1, s)
+            b0 = numpy.floor(bi).astype(numpy.int32); b1 = numpy.minimum(b0 + 1, s)
             rf = ri - r0; gf = gi - g0; bf = bi - b0
             out_R = lut1[r0, 0] * (1 - rf) + lut1[r1, 0] * rf
             out_G = lut1[g0, 1] * (1 - gf) + lut1[g1, 1] * gf
             out_B = lut1[b0, 2] * (1 - bf) + lut1[b1, 2] * bf
-            out = np.stack([out_R, out_G, out_B], axis=-1)
+            out = numpy.stack([out_R, out_G, out_B], axis=-1)
 
-        arr[:, :, 2] = np.clip(R_in * 255 * (1 - d) + out[:, :, 0] * 255 * d,
-                               0, 255).astype(np.uint8)
-        arr[:, :, 1] = np.clip(G_in * 255 * (1 - d) + out[:, :, 1] * 255 * d,
-                               0, 255).astype(np.uint8)
-        arr[:, :, 0] = np.clip(B_in * 255 * (1 - d) + out[:, :, 2] * 255 * d,
-                               0, 255).astype(np.uint8)
+        arr[:, :, 2] = numpy.clip(R_in * 255 * (1 - d) + out[:, :, 0] * 255 * d,
+                               0, 255).astype(numpy.uint8)
+        arr[:, :, 1] = numpy.clip(G_in * 255 * (1 - d) + out[:, :, 1] * 255 * d,
+                               0, 255).astype(numpy.uint8)
+        arr[:, :, 0] = numpy.clip(B_in * 255 * (1 - d) + out[:, :, 2] * 255 * d,
+                               0, 255).astype(numpy.uint8)
         del arr
         del ptr
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

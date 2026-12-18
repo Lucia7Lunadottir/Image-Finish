@@ -171,7 +171,7 @@ class Layer:
                                        qimage_argb_view as _qimage_argb_view,
                                        shift_pixels_edge as _shift_pixels_edge)
         from core.document import _composite_active_stroke
-        import numpy as np
+        import numpy
 
         document = ctx.document
         painter = ctx.painter
@@ -260,7 +260,7 @@ class Layer:
 
                 mask_f = _mask_coverage(current_mask, self.offset, current_offset,
                                         img_to_draw.width(), img_to_draw.height())
-                arr[:] = (arr.astype(np.float32) * mask_f[..., np.newaxis]).astype(np.uint8)
+                arr[:] = (arr.astype(numpy.float32) * mask_f[..., numpy.newaxis]).astype(numpy.uint8)
 
             if is_clipping:
                 # The image may be bigger than the layer (layer styles pad
@@ -270,13 +270,13 @@ class Layer:
                 dx1, dy1 = max(0, ox), max(0, oy)
                 dx2, dy2 = min(document.width, ox + w), min(document.height, oy + h)
 
-                clip_mask = np.zeros((h, w), dtype=np.float32)
+                clip_mask = numpy.zeros((h, w), dtype=numpy.float32)
                 if ctx.clip_alpha is not None and dx1 < dx2 and dy1 < dy2:
                     sx1, sy1 = dx1 - ox, dy1 - oy
                     sx2, sy2 = sx1 + (dx2 - dx1), sy1 + (dy2 - dy1)
                     clip_mask[sy1:sy2, sx1:sx2] = ctx.clip_alpha[dy1:dy2, dx1:dx2]
 
-                arr[:] = (arr.astype(np.float32) * clip_mask[..., np.newaxis]).astype(np.uint8)
+                arr[:] = (arr.astype(numpy.float32) * clip_mask[..., numpy.newaxis]).astype(numpy.uint8)
 
         if not is_clipping and next_clipping:
             base_alpha_img = QImage(document.width, document.height, QImage.Format.Format_ARGB32_Premultiplied)
@@ -290,7 +290,7 @@ class Layer:
             ap.end()
 
             arr_alpha = _qimage_argb_view(base_alpha_img, writable=False)
-            ctx.clip_alpha = arr_alpha[:, :document.width, 3].astype(np.float32).copy() / 255.0
+            ctx.clip_alpha = arr_alpha[:, :document.width, 3].astype(numpy.float32).copy() / 255.0
         elif not is_clipping:
             ctx.clip_alpha = None
 
@@ -554,15 +554,15 @@ def _mask_coverage(mask: QImage, mask_origin: QPoint, image_origin: QPoint, w: i
     `image_origin` (document space); the mask sits at `mask_origin`. The
     image can be larger than the mask — layer styles pad it — and there,
     outside the mask, nothing shows."""
-    import numpy as np
+    import numpy
     from core.pixel_buffer import qimage_argb_view
     m = qimage_argb_view(mask, writable=False)[:, :mask.width(), 1]
-    out = np.zeros((h, w), dtype=np.float32)
+    out = numpy.zeros((h, w), dtype=numpy.float32)
     dx, dy = mask_origin.x() - image_origin.x(), mask_origin.y() - image_origin.y()
     x1, y1 = max(0, dx), max(0, dy)
     x2, y2 = min(w, dx + mask.width()), min(h, dy + mask.height())
     if x1 < x2 and y1 < y2:
-        out[y1:y2, x1:x2] = m[y1 - dy:y2 - dy, x1 - dx:x2 - dx].astype(np.float32) / 255.0
+        out[y1:y2, x1:x2] = m[y1 - dy:y2 - dy, x1 - dx:x2 - dx].astype(numpy.float32) / 255.0
     return out
 
 
@@ -679,18 +679,18 @@ class LiveRenderedLayer(Layer):
         """Document-space float coverage from the layer mask (layer-local,
         placed at self.offset) times the clipping base's alpha, or None
         when neither applies."""
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view as _qimage_argb_view
         cov = None
         if self._has_pixel_mask():
-            cov = np.zeros((document.height, document.width), dtype=np.float32)
+            cov = numpy.zeros((document.height, document.width), dtype=numpy.float32)
             m = _qimage_argb_view(self.mask, writable=False)
             ox, oy = self.offset.x(), self.offset.y()
             mh, mw = self.mask.height(), self.mask.width()
             x1, y1 = max(0, ox), max(0, oy)
             x2, y2 = min(document.width, ox + mw), min(document.height, oy + mh)
             if x1 < x2 and y1 < y2:
-                cov[y1:y2, x1:x2] = m[y1 - oy:y2 - oy, x1 - ox:x2 - ox, 1].astype(np.float32) / 255.0
+                cov[y1:y2, x1:x2] = m[y1 - oy:y2 - oy, x1 - ox:x2 - ox, 1].astype(numpy.float32) / 255.0
         if clip_alpha is not None:
             cov = clip_alpha.copy() if cov is None else cov * clip_alpha
         return cov
@@ -794,7 +794,7 @@ class LiveRenderedLayer(Layer):
         whole, exactly like a pixel layer."""
         from core.blend_modes import composition_mode as _get_composition_mode
         from core.pixel_buffer import qimage_argb_view as _qimage_argb_view
-        import numpy as np
+        import numpy
         painter = ctx.painter
         document = ctx.document
 
@@ -818,7 +818,7 @@ class LiveRenderedLayer(Layer):
                     ap.drawImage(doc_pos, doc_img)
                     ap.end()
                 arr = _qimage_argb_view(base_alpha, writable=False)
-                alpha = arr[:, :document.width, 3].astype(np.float32) / 255.0
+                alpha = arr[:, :document.width, 3].astype(numpy.float32) / 255.0
                 ctx.clip_alpha = alpha * coverage if coverage is not None else alpha.copy()
             else:
                 ctx.clip_alpha = None
@@ -835,7 +835,7 @@ class LiveRenderedLayer(Layer):
             cov = _resample_coverage(coverage, local, tmp.width(), tmp.height(), smooth)
             tarr = _qimage_argb_view(tmp, writable=True)
             w = tmp.width()
-            tarr[:, :w, :] = (tarr[:, :w, :].astype(np.float32) * cov[..., np.newaxis]).astype(np.uint8)
+            tarr[:, :w, :] = (tarr[:, :w, :].astype(numpy.float32) * cov[..., numpy.newaxis]).astype(numpy.uint8)
             del tarr
 
         painter.save()
@@ -1340,7 +1340,7 @@ class AdjustmentLayer(_CanvasCoveringLayer):
         at once) and rebuilt afterward."""
         from core.document import _apply_layer_adjustment
         from core.pixel_buffer import qimage_argb_view as _qimage_argb_view
-        import numpy as np
+        import numpy
 
         document = ctx.document
         view = getattr(ctx, "view_transform", None)
@@ -1358,7 +1358,7 @@ class AdjustmentLayer(_CanvasCoveringLayer):
         # Coverage of the adjustment, in document space (masks, vector
         # mask, artboard and clip base are all document-resolution).
         doc_w, doc_h = document.width, document.height
-        frac = np.full((doc_h, doc_w), self.opacity, dtype=np.float32)
+        frac = numpy.full((doc_h, doc_w), self.opacity, dtype=numpy.float32)
         spatial = False
 
         has_mask = getattr(self, "mask", None) is not None and getattr(self, "mask_enabled", True)
@@ -1366,7 +1366,7 @@ class AdjustmentLayer(_CanvasCoveringLayer):
             m_arr = _qimage_argb_view(self.mask, writable=False)
             mw = min(doc_w, self.mask.width())
             mh = min(doc_h, self.mask.height())
-            mask_f = m_arr[:mh, :mw, 1].astype(np.float32) / 255.0
+            mask_f = m_arr[:mh, :mw, 1].astype(numpy.float32) / 255.0
             frac[:mh, :mw] *= mask_f
             spatial = True
 
@@ -1378,8 +1378,8 @@ class AdjustmentLayer(_CanvasCoveringLayer):
             vp.fillPath(self.vector_mask, QColor(255, 255, 255))
             vp.end()
             v_ptr = vmask_img.bits(); v_ptr.setsize(vmask_img.sizeInBytes())
-            v_arr = np.ndarray((doc_h, vmask_img.bytesPerLine()), dtype=np.uint8, buffer=v_ptr)
-            vmask_f = v_arr[:doc_h, :doc_w].astype(np.float32) / 255.0
+            v_arr = numpy.ndarray((doc_h, vmask_img.bytesPerLine()), dtype=numpy.uint8, buffer=v_ptr)
+            vmask_f = v_arr[:doc_h, :doc_w].astype(numpy.float32) / 255.0
             frac *= vmask_f
             spatial = True
 
@@ -1389,7 +1389,7 @@ class AdjustmentLayer(_CanvasCoveringLayer):
             ay = max(0, min(doc_h, ay))
             aw = max(0, min(doc_w - ax, aw))
             ah = max(0, min(doc_h - ay, ah))
-            mask_art = np.zeros((doc_h, doc_w), dtype=np.float32)
+            mask_art = numpy.zeros((doc_h, doc_w), dtype=numpy.float32)
             mask_art[ay:ay+ah, ax:ax+aw] = 1.0
             frac *= mask_art
             spatial = True
@@ -1401,16 +1401,16 @@ class AdjustmentLayer(_CanvasCoveringLayer):
         h_end, w_end = backup.height(), backup.width()
         if view is not None:
             frac = (_resample_coverage(frac, view, w_end, h_end, smooth) if spatial
-                    else np.full((h_end, w_end), self.opacity, dtype=np.float32))
-        frac_4 = frac[:h_end, :w_end, np.newaxis]
+                    else numpy.full((h_end, w_end), self.opacity, dtype=numpy.float32))
+        frac_4 = frac[:h_end, :w_end, numpy.newaxis]
 
-        roi_a = arr_adj[:h_end, :w_end, :].astype(np.float32)
-        roi_b = arr_res[:h_end, :w_end, :].astype(np.float32)
+        roi_a = arr_adj[:h_end, :w_end, :].astype(numpy.float32)
+        roi_b = arr_res[:h_end, :w_end, :].astype(numpy.float32)
 
         roi_a -= roi_b
-        roi_a *= frac_4.astype(np.float32)
+        roi_a *= frac_4.astype(numpy.float32)
         roi_a += roi_b
-        arr_res[:h_end, :w_end, :] = roi_a.astype(np.uint8)
+        arr_res[:h_end, :w_end, :] = roi_a.astype(numpy.uint8)
 
         if not is_clipping:
             ctx.clip_alpha = None
@@ -1424,13 +1424,13 @@ def _resample_coverage(frac, view_transform, width: int, height: int, smooth: bo
     """Maps a document-space float coverage array onto a `width`x`height`
     viewport through `view_transform` (Document.render_view), the same way
     pixel layers are magnified there."""
-    import numpy as np
+    import numpy
     from core.pixel_buffer import qimage_argb_view as _qimage_argb_view
     h, w = frac.shape
     src = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
     src.fill(0)
     sarr = _qimage_argb_view(src, writable=True)
-    a8 = np.clip(frac * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    a8 = numpy.clip(frac * 255.0 + 0.5, 0, 255).astype(numpy.uint8)
     for c in range(4):
         sarr[:, :w, c] = a8
     del sarr
@@ -1442,7 +1442,7 @@ def _resample_coverage(frac, view_transform, width: int, height: int, smooth: bo
     p.drawImage(0, 0, src)
     p.end()
     darr = _qimage_argb_view(dst, writable=False)
-    return darr[:height, :width, 3].astype(np.float32) / 255.0
+    return darr[:height, :width, 3].astype(numpy.float32) / 255.0
 
 
 class FillLayer(_CanvasCoveringLayer):

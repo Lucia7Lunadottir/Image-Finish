@@ -367,18 +367,18 @@ class Document:
     def _quick_mask_overlay(self) -> QImage:
         """Quick Mask's translucent red overlay at document resolution:
         black (or alpha=0) in the mask becomes red, white transparent."""
-        import numpy as np
+        import numpy
         qm = self.quick_mask_layer.image
         ptr = qm.bits(); ptr.setsize(qm.sizeInBytes())
         bpl = qm.bytesPerLine()
-        arr = np.ndarray((qm.height(), bpl // 4, 4), dtype=np.uint8, buffer=ptr)[:, :self.width, :]
+        arr = numpy.ndarray((qm.height(), bpl // 4, 4), dtype=numpy.uint8, buffer=ptr)[:, :self.width, :]
         gray = 0.299*arr[..., 2] + 0.587*arr[..., 1] + 0.114*arr[..., 0]
         mask_val = (255 - gray) * (arr[..., 3] / 255.0)
-        alpha = (mask_val * 0.5).astype(np.uint8)
+        alpha = (mask_val * 0.5).astype(numpy.uint8)
         red_img = QImage(self.width, qm.height(), QImage.Format.Format_ARGB32_Premultiplied)
         red_img.fill(0)
         r_ptr = red_img.bits(); r_ptr.setsize(red_img.sizeInBytes())
-        r_arr = np.ndarray((qm.height(), red_img.bytesPerLine() // 4, 4), dtype=np.uint8, buffer=r_ptr)
+        r_arr = numpy.ndarray((qm.height(), red_img.bytesPerLine() // 4, 4), dtype=numpy.uint8, buffer=r_ptr)
         r_arr[:, :self.width, 2] = alpha  # R (premultiplied)
         r_arr[:, :self.width, 3] = alpha  # A
         del r_arr, r_ptr, arr, ptr
@@ -474,7 +474,7 @@ class Document:
 
     def apply_layer_mask(self, layer):
         if getattr(layer, "mask", None) is None: return
-        import numpy as np
+        import numpy
         if type(layer) is not RasterLayer:
             # Baking the mask into pixels can carve alpha in ways the
             # original type's data (text_data, shape_data, ...) can no
@@ -485,8 +485,8 @@ class Document:
         arr = arr_full[:, :w, :]
         m_arr_full = _qimage_argb_view(layer.mask, writable=False)
         m_arr = m_arr_full[:, :w, :]
-        mask_f = m_arr[..., 1].astype(np.float32) / 255.0
-        arr[:] = (arr.astype(np.float32) * mask_f[..., np.newaxis]).astype(np.uint8)
+        mask_f = m_arr[..., 1].astype(numpy.float32) / 255.0
+        arr[:] = (arr.astype(numpy.float32) * mask_f[..., numpy.newaxis]).astype(numpy.uint8)
         layer.mask = None
         layer.editing_mask = False
 
@@ -745,14 +745,14 @@ class Document:
             return QRect()
 
         try:
-            import numpy as np
+            import numpy
             arr = _qimage_argb_view(img, writable=False)[:, :w, :]
             alpha = arr[..., 3].copy()
-            rows = np.any(alpha, axis=1)
-            if not np.any(rows): return QRect()
-            cols = np.any(alpha, axis=0)
-            rmin, rmax = np.where(rows)[0][[0, -1]]
-            cmin, cmax = np.where(cols)[0][[0, -1]]
+            rows = numpy.any(alpha, axis=1)
+            if not numpy.any(rows): return QRect()
+            cols = numpy.any(alpha, axis=0)
+            rmin, rmax = numpy.where(rows)[0][[0, -1]]
+            cmin, cmax = numpy.where(cols)[0][[0, -1]]
             return QRect(int(cmin), int(rmin), int(cmax - cmin + 1), int(rmax - rmin + 1))
         except Exception:
             return QRect(0, 0, w, h)

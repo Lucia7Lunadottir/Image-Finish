@@ -3,7 +3,7 @@ Qt's writers, the quality option, and Photoshop export (core/psd_export.py)
 read back by our own PSD reader."""
 import struct
 
-import numpy as np
+import numpy
 import pytest
 from PyQt6.QtCore import QRect
 from PyQt6.QtGui import QColor, QImage, QImageReader
@@ -85,7 +85,7 @@ def test_png_keeps_transparency_and_jpeg_turns_it_white(qapp, tmp_path):
 def test_quality_changes_the_file(qapp, tmp_path):
     jpeg = format_for_path("a.jpg")
     noisy = QImage(200, 200, QImage.Format.Format_RGB32)
-    rng = np.random.default_rng(0)
+    rng = numpy.random.default_rng(0)
     for y in range(0, 200, 2):
         for x in range(0, 200, 2):
             noisy.setPixel(x, y, int(rng.integers(0, 0xFFFFFF)))
@@ -109,8 +109,8 @@ def test_save_as_adds_the_extension_of_the_chosen_format(main_window, mocked_dia
     target = str(tmp_path / "picture")
     monkeypatch.setattr(QFileDialog, "getSaveFileName",
                         staticmethod(lambda *a, **k: (target, webp.filter)))
-    import ui.export_quality_dialog as q
-    monkeypatch.setattr(q, "ask_quality", lambda fmt, parent=None: 80)
+    import ui.export_quality_dialog as export_quality_dialog
+    monkeypatch.setattr(export_quality_dialog, "ask_quality", lambda fmt, parent=None: 80)
     w._save_as()
     assert (tmp_path / "picture.webp").exists()
     assert w._filepath.endswith("picture.webp")
@@ -121,8 +121,8 @@ def test_cancelling_the_quality_dialog_saves_nothing(main_window, mocked_dialogs
     _doc(w)
     target = str(tmp_path / "x.jpg")
     monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (target, "")))
-    import ui.export_quality_dialog as q
-    monkeypatch.setattr(q, "ask_quality", lambda fmt, parent=None: None)
+    import ui.export_quality_dialog as export_quality_dialog
+    monkeypatch.setattr(export_quality_dialog, "ask_quality", lambda fmt, parent=None: None)
     w._save_as()
     assert not (tmp_path / "x.jpg").exists()
 
@@ -147,14 +147,14 @@ def test_save_psd_reports_rasterized_and_skipped_layers(main_window, mocked_dial
 # ── PSD export ───────────────────────────────────────────────────────────────
 
 def test_rle_encoder_round_trips(qapp):
-    rng = np.random.default_rng(1)
-    plane = rng.integers(0, 256, (6, 300), dtype=np.uint8)
+    rng = numpy.random.default_rng(1)
+    plane = rng.integers(0, 256, (6, 300), dtype=numpy.uint8)
     plane[2] = 7                                             # uniform row
     plane[4, :] = 0
     enc = _RleEncoder(psb=False).encode(plane)
     assert struct.unpack(">H", enc[:2])[0] == 1
     raw = _unpack_bits(memoryview(enc[2 + 6 * 2:]), plane.size)
-    assert np.frombuffer(raw, np.uint8).reshape(plane.shape).tolist() == plane.tolist()
+    assert numpy.frombuffer(raw, numpy.uint8).reshape(plane.shape).tolist() == plane.tolist()
 
 
 def _layered_doc():
@@ -198,9 +198,9 @@ def test_psd_export_round_trip(qapp, tmp_path):
     assert not by["hidden"].visible
     assert isinstance(by["Group"], GroupLayer) and not by["Group"].expanded
     assert by["inner"].parent_id == by["Group"].layer_id and by["inner"].clipping
-    ours = np.frombuffer(doc.get_composite().constBits().asstring(80 * 60 * 4), np.uint8)
-    theirs = np.frombuffer(back.get_composite().constBits().asstring(80 * 60 * 4), np.uint8)
-    assert np.abs(ours.astype(int) - theirs.astype(int)).max() <= 2
+    ours = numpy.frombuffer(doc.get_composite().constBits().asstring(80 * 60 * 4), numpy.uint8)
+    theirs = numpy.frombuffer(back.get_composite().constBits().asstring(80 * 60 * 4), numpy.uint8)
+    assert numpy.abs(ours.astype(int) - theirs.astype(int)).max() <= 2
 
 
 def test_psd_merged_image_is_what_viewers_show(qapp, tmp_path):

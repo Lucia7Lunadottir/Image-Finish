@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint, QPointF, Qt, QRect
 from PyQt6.QtGui import QPainterPath, QImage, QPainter, QColor, QPolygonF, QPen
 from tools.base_tool import BaseTool
@@ -77,18 +77,18 @@ class PatchTool(BaseTool, LassoMixin):
         arr = qimage_argb_view(self._layer_backup, writable=False)[:, :w, :].copy()
         m_arr = path_mask(self._sel_path, w, h)
 
-        y_idx, x_idx = np.where(m_arr > 0)
+        y_idx, x_idx = numpy.where(m_arr > 0)
         if len(y_idx) == 0: return
         y1, y2 = y_idx.min(), y_idx.max() + 1
         x1, x2 = x_idx.min(), x_idx.max() + 1
 
-        mask_roi = m_arr[y1:y2, x1:x2].astype(np.float32) / 255.0
-        target_roi = arr[y1:y2, x1:x2].astype(np.float32)
+        mask_roi = m_arr[y1:y2, x1:x2].astype(numpy.float32) / 255.0
+        target_roi = arr[y1:y2, x1:x2].astype(numpy.float32)
 
         sy1, sy2 = y1 + dy, y2 + dy
         sx1, sx2 = x1 + dx, x2 + dx
         
-        source_roi = np.zeros_like(target_roi)
+        source_roi = numpy.zeros_like(target_roi)
         sy_start, sy_end = max(0, sy1), min(h, sy2)
         sx_start, sx_end = max(0, sx1), min(w, sx2)
         ry_start, ry_end = sy_start - sy1, (sy_start - sy1) + (sy_end - sy_start)
@@ -98,19 +98,19 @@ class PatchTool(BaseTool, LassoMixin):
 
         # Find selection boundary (for Mean Value brightness matching)
         mask_bin = mask_roi > 0.5
-        up = np.roll(mask_bin, 1, axis=0); up[0, :] = False
-        down = np.roll(mask_bin, -1, axis=0); down[-1, :] = False
-        left = np.roll(mask_bin, 1, axis=1); left[:, 0] = False
-        right = np.roll(mask_bin, -1, axis=1); right[:, -1] = False
+        up = numpy.roll(mask_bin, 1, axis=0); up[0, :] = False
+        down = numpy.roll(mask_bin, -1, axis=0); down[-1, :] = False
+        left = numpy.roll(mask_bin, 1, axis=1); left[:, 0] = False
+        right = numpy.roll(mask_bin, -1, axis=1); right[:, -1] = False
         eroded = mask_bin & up & down & left & right
         boundary = mask_bin & ~eroded
 
-        if np.any(boundary):
-            t_mean = np.mean(target_roi[boundary], axis=0)
-            s_mean = np.mean(source_roi[boundary], axis=0)
+        if numpy.any(boundary):
+            t_mean = numpy.mean(target_roi[boundary], axis=0)
+            s_mean = numpy.mean(source_roi[boundary], axis=0)
             diff = t_mean - s_mean
             diff[3] = 0 # Do not shift the alpha channel
-            cloned = np.clip(source_roi + diff, 0, 255)
+            cloned = numpy.clip(source_roi + diff, 0, 255)
         else:
             cloned = source_roi
 
@@ -119,17 +119,17 @@ class PatchTool(BaseTool, LassoMixin):
         base_r = max(2, min(w, h) // 40)
         blur_r = max(1, int(base_r * (diffusion / 5.0)))
         
-        mask_rgb = np.repeat(mask_roi[:, :, np.newaxis] * 255, 3, axis=2).astype(np.uint8)
+        mask_rgb = numpy.repeat(mask_roi[:, :, numpy.newaxis] * 255, 3, axis=2).astype(numpy.uint8)
         smooth_mask_rgb = mask_rgb
         for _ in range(3):
             smooth_mask_rgb = _box_blur_np(smooth_mask_rgb, blur_r)
             
-        smooth_mask = smooth_mask_rgb[..., 0:1].astype(np.float32) / 255.0
+        smooth_mask = smooth_mask_rgb[..., 0:1].astype(numpy.float32) / 255.0
 
         final_roi = target_roi.copy()
         op = self._current_opacity
         final_roi[..., :3] = target_roi[..., :3] * (1 - smooth_mask * op) + cloned[..., :3] * (smooth_mask * op)
-        arr[y1:y2, x1:x2] = final_roi.astype(np.uint8)
+        arr[y1:y2, x1:x2] = final_roi.astype(numpy.uint8)
 
         new_img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
         qimage_argb_view(new_img, writable=True)[:, :w, :] = arr
@@ -212,7 +212,7 @@ class SpotHealingTool(BaseTool):
         
         from core.pixel_buffer import qimage_argb_view, stroke_mask
         m_arr = stroke_mask(self._pts, self._current_size, w, h, layer.offset)
-        y_idx, x_idx = np.where(m_arr > 0)
+        y_idx, x_idx = numpy.where(m_arr > 0)
         if len(y_idx) == 0:
             self._pts = []
             return
@@ -234,45 +234,45 @@ class SpotHealingTool(BaseTool):
 
         arr = qimage_argb_view(layer.image, writable=False)[:, :w, :].copy()
 
-        mask_roi = m_arr[y1:y2, x1:x2].astype(np.float32) / 255.0
-        target_roi = arr[y1:y2, x1:x2].astype(np.float32)
+        mask_roi = m_arr[y1:y2, x1:x2].astype(numpy.float32) / 255.0
+        target_roi = arr[y1:y2, x1:x2].astype(numpy.float32)
 
         sy1, sy2 = y1 + dy, y2 + dy
         sx1, sx2 = x1 + dx, x2 + dx
         
-        source_roi = np.zeros_like(target_roi)
+        source_roi = numpy.zeros_like(target_roi)
         sy_start, sy_end = max(0, sy1), min(h, sy2)
         sx_start, sx_end = max(0, sx1), min(w, sx2)
         ry_start, ry_end = sy_start - sy1, (sy_start - sy1) + (sy_end - sy_start)
         rx_start, rx_end = sx_start - sx1, (sx_start - sx1) + (sx_end - sx_start)
         if sy_start < sy_end and sx_start < sx_end:
-            source_roi[ry_start:ry_end, rx_start:rx_end] = arr[sy_start:sy_end, sx_start:sx_end].astype(np.float32)
+            source_roi[ry_start:ry_end, rx_start:rx_end] = arr[sy_start:sy_end, sx_start:sx_end].astype(numpy.float32)
 
         mask_bin = mask_roi > 0.5
-        up = np.roll(mask_bin, 1, axis=0); up[0, :] = False
-        down = np.roll(mask_bin, -1, axis=0); down[-1, :] = False
-        left = np.roll(mask_bin, 1, axis=1); left[:, 0] = False
-        right = np.roll(mask_bin, -1, axis=1); right[:, -1] = False
+        up = numpy.roll(mask_bin, 1, axis=0); up[0, :] = False
+        down = numpy.roll(mask_bin, -1, axis=0); down[-1, :] = False
+        left = numpy.roll(mask_bin, 1, axis=1); left[:, 0] = False
+        right = numpy.roll(mask_bin, -1, axis=1); right[:, -1] = False
         boundary = mask_bin & ~(mask_bin & up & down & left & right)
 
-        if np.any(boundary):
-            t_mean = np.mean(target_roi[boundary], axis=0)
-            s_mean = np.mean(source_roi[boundary], axis=0)
+        if numpy.any(boundary):
+            t_mean = numpy.mean(target_roi[boundary], axis=0)
+            s_mean = numpy.mean(source_roi[boundary], axis=0)
             diff = t_mean - s_mean
             diff[3] = 0
-            cloned = np.clip(source_roi + diff, 0, 255)
+            cloned = numpy.clip(source_roi + diff, 0, 255)
         else:
             cloned = source_roi
 
-        smooth_mask_rgb = np.repeat(mask_roi[:, :, np.newaxis] * 255, 3, axis=2).astype(np.uint8)
+        smooth_mask_rgb = numpy.repeat(mask_roi[:, :, numpy.newaxis] * 255, 3, axis=2).astype(numpy.uint8)
         blur_r = max(1, min(rw, rh) // 5)
         for _ in range(3): smooth_mask_rgb = _box_blur_np(smooth_mask_rgb, blur_r)
-        smooth_mask = smooth_mask_rgb[..., 0:1].astype(np.float32) / 255.0
+        smooth_mask = smooth_mask_rgb[..., 0:1].astype(numpy.float32) / 255.0
 
         final_roi = target_roi.copy()
         op = self._current_opacity
         final_roi[..., :3] = target_roi[..., :3] * (1 - smooth_mask * op) + cloned[..., :3] * (smooth_mask * op)
-        arr[y1:y2, x1:x2] = final_roi.astype(np.uint8)
+        arr[y1:y2, x1:x2] = final_roi.astype(numpy.uint8)
 
         new_img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
         qimage_argb_view(new_img, writable=True)[:, :w, :] = arr
@@ -333,21 +333,21 @@ class RedEyeTool(BaseTool):
         roi = arr[rect.top():rect.bottom()+1, rect.left():rect.right()+1]
 
         if roi.size > 0:
-            B = roi[..., 0].astype(np.float32)
-            G = roi[..., 1].astype(np.float32)
-            R = roi[..., 2].astype(np.float32)
+            B = roi[..., 0].astype(numpy.float32)
+            G = roi[..., 1].astype(numpy.float32)
+            R = roi[..., 2].astype(numpy.float32)
 
             # Redness detection formula
             redness = R - (G + B) / 2.0
-            mask = np.clip((redness - 15) / 30.0, 0.0, 1.0)
+            mask = numpy.clip((redness - 15) / 30.0, 0.0, 1.0)
             
             darken = float(opts.get("red_eye_darken", 50)) / 100.0
             target_lum = ((G + B) / 2.0) * (1.0 - darken)
 
             # Replace red pixels with gray/dark
-            roi[..., 0] = np.clip(B * (1 - mask) + target_lum * mask, 0, 255).astype(np.uint8)
-            roi[..., 1] = np.clip(G * (1 - mask) + target_lum * mask, 0, 255).astype(np.uint8)
-            roi[..., 2] = np.clip(R * (1 - mask) + target_lum * mask, 0, 255).astype(np.uint8)
+            roi[..., 0] = numpy.clip(B * (1 - mask) + target_lum * mask, 0, 255).astype(numpy.uint8)
+            roi[..., 1] = numpy.clip(G * (1 - mask) + target_lum * mask, 0, 255).astype(numpy.uint8)
+            roi[..., 2] = numpy.clip(R * (1 - mask) + target_lum * mask, 0, 255).astype(numpy.uint8)
             
             new_img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
             qimage_argb_view(new_img, writable=True)[:] = arr
@@ -426,7 +426,7 @@ class HealingBrushTool(BaseTool):
         
         from core.pixel_buffer import qimage_argb_view, stroke_mask
         m_arr = stroke_mask(self._pts, self._current_size, w, h, layer.offset)
-        y_idx, x_idx = np.where(m_arr > 0)
+        y_idx, x_idx = numpy.where(m_arr > 0)
         if len(y_idx) == 0:
             self._reset_stroke()
             return
@@ -439,13 +439,13 @@ class HealingBrushTool(BaseTool):
 
         arr = qimage_argb_view(layer.image, writable=False)[:, :w, :].copy()
 
-        mask_roi = m_arr[y1:y2, x1:x2].astype(np.float32) / 255.0
-        target_roi = arr[y1:y2, x1:x2].astype(np.float32)
+        mask_roi = m_arr[y1:y2, x1:x2].astype(numpy.float32) / 255.0
+        target_roi = arr[y1:y2, x1:x2].astype(numpy.float32)
 
         sy1, sy2 = y1 - dy, y2 - dy
         sx1, sx2 = x1 - dx, x2 - dx
 
-        source_roi = np.zeros_like(target_roi)
+        source_roi = numpy.zeros_like(target_roi)
         s_arr = qimage_argb_view(self._source_img, writable=False)[:, :w, :].copy()
         
         sy_start, sy_end = max(0, sy1), min(h, sy2)
@@ -453,33 +453,33 @@ class HealingBrushTool(BaseTool):
         ry_start, ry_end = sy_start - sy1, (sy_start - sy1) + (sy_end - sy_start)
         rx_start, rx_end = sx_start - sx1, (sx_start - sx1) + (sx_end - sx_start)
         if sy_start < sy_end and sx_start < sx_end:
-            source_roi[ry_start:ry_end, rx_start:rx_end] = s_arr[sy_start:sy_end, sx_start:sx_end].astype(np.float32)
+            source_roi[ry_start:ry_end, rx_start:rx_end] = s_arr[sy_start:sy_end, sx_start:sx_end].astype(numpy.float32)
 
         mask_bin = mask_roi > 0.5
-        up = np.roll(mask_bin, 1, axis=0); up[0, :] = False
-        down = np.roll(mask_bin, -1, axis=0); down[-1, :] = False
-        left = np.roll(mask_bin, 1, axis=1); left[:, 0] = False
-        right = np.roll(mask_bin, -1, axis=1); right[:, -1] = False
+        up = numpy.roll(mask_bin, 1, axis=0); up[0, :] = False
+        down = numpy.roll(mask_bin, -1, axis=0); down[-1, :] = False
+        left = numpy.roll(mask_bin, 1, axis=1); left[:, 0] = False
+        right = numpy.roll(mask_bin, -1, axis=1); right[:, -1] = False
         boundary = mask_bin & ~(mask_bin & up & down & left & right)
 
-        if np.any(boundary):
-            t_mean = np.mean(target_roi[boundary], axis=0)
-            s_mean = np.mean(source_roi[boundary], axis=0)
+        if numpy.any(boundary):
+            t_mean = numpy.mean(target_roi[boundary], axis=0)
+            s_mean = numpy.mean(source_roi[boundary], axis=0)
             diff = t_mean - s_mean
             diff[3] = 0
-            cloned = np.clip(source_roi + diff, 0, 255)
+            cloned = numpy.clip(source_roi + diff, 0, 255)
         else:
             cloned = source_roi
 
-        smooth_mask_rgb = np.repeat(mask_roi[:, :, np.newaxis] * 255, 3, axis=2).astype(np.uint8)
+        smooth_mask_rgb = numpy.repeat(mask_roi[:, :, numpy.newaxis] * 255, 3, axis=2).astype(numpy.uint8)
         blur_r = max(1, min(x2-x1, y2-y1) // 5)
         for _ in range(3): smooth_mask_rgb = _box_blur_np(smooth_mask_rgb, blur_r)
-        smooth_mask = smooth_mask_rgb[..., 0:1].astype(np.float32) / 255.0
+        smooth_mask = smooth_mask_rgb[..., 0:1].astype(numpy.float32) / 255.0
 
         final_roi = target_roi.copy()
         op = self._current_opacity
         final_roi[..., :3] = target_roi[..., :3] * (1 - smooth_mask * op) + cloned[..., :3] * (smooth_mask * op)
-        arr[y1:y2, x1:x2] = final_roi.astype(np.uint8)
+        arr[y1:y2, x1:x2] = final_roi.astype(numpy.uint8)
 
         new_img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
         qimage_argb_view(new_img, writable=True)[:, :w, :] = arr

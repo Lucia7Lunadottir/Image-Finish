@@ -248,7 +248,7 @@ def test_select_and_mask_dialog_brush_stroke_paints_mask(qapp, monkeypatch):
     monkeypatch.setattr(QDialog, "exec", lambda self, *a: 0)
     from core.document import Document
     from ui.select_and_mask_dialog import SelectAndMaskDialog
-    import numpy as np
+    import numpy
 
     doc = Document(60, 60)
     doc.layers[0].image.fill(QColor(128, 128, 128, 255))
@@ -267,7 +267,7 @@ def test_select_and_mask_dialog_brush_stroke_paints_mask(qapp, monkeypatch):
     _move(canvas, (35, 35), buttons=Qt.MouseButton.LeftButton)
     _release(canvas, (35, 35), button=Qt.MouseButton.LeftButton)
 
-    assert not np.array_equal(before, dlg.base_mask)  # stroke actually changed the mask
+    assert not numpy.array_equal(before, dlg.base_mask)  # stroke actually changed the mask
     canvas.repaint()
     dlg.reject()
 

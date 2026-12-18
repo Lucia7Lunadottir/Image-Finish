@@ -23,17 +23,17 @@ def apply_gradient_map(src: QImage, gradient: Gradient) -> QImage:
     highlights -> its end), keeping the pixel's own alpha — Photoshop's
     Gradient Map. Uses the gradient's colors; its opacity stops don't
     make pixels transparent."""
-    import numpy as np
+    import numpy
     img = _to_argb32(src).copy()
     arr = _in_place_arr(img)
-    lut = np.empty((256, 3), dtype=np.uint8)
+    lut = numpy.empty((256, 3), dtype=numpy.uint8)
     for i in range(256):
         c = gradient.color_at(i / 255.0)
         lut[i] = (c.blue(), c.green(), c.red())
-    R = arr[:, :, 2].astype(np.uint32)
-    G = arr[:, :, 1].astype(np.uint32)
-    B = arr[:, :, 0].astype(np.uint32)
-    lum = ((299 * R + 587 * G + 114 * B) // 1000).astype(np.uint8)
+    R = arr[:, :, 2].astype(numpy.uint32)
+    G = arr[:, :, 1].astype(numpy.uint32)
+    B = arr[:, :, 0].astype(numpy.uint32)
+    lum = ((299 * R + 587 * G + 114 * B) // 1000).astype(numpy.uint8)
     arr[:, :, :3] = lut[lum]
     return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 

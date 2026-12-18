@@ -7,28 +7,28 @@ def apply_equalize(src: QImage) -> QImage:
     """Histogram equalisation on luminance (hue is preserved)."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        R = arr[:, :, 2].astype(np.float32)
-        G = arr[:, :, 1].astype(np.float32)
-        B = arr[:, :, 0].astype(np.float32)
+        R = arr[:, :, 2].astype(numpy.float32)
+        G = arr[:, :, 1].astype(numpy.float32)
+        B = arr[:, :, 0].astype(numpy.float32)
 
-        luma     = (0.299 * R + 0.587 * G + 0.114 * B).clip(0, 255).astype(np.uint8)
-        hist     = np.bincount(luma.flatten(), minlength=256)
+        luma     = (0.299 * R + 0.587 * G + 0.114 * B).clip(0, 255).astype(numpy.uint8)
+        hist     = numpy.bincount(luma.flatten(), minlength=256)
         cdf      = hist.cumsum()
         cdf_min  = int(cdf[cdf > 0][0])
         n        = int(luma.size)
         denom    = max(n - cdf_min, 1)
-        lut      = np.clip(
-            np.round((cdf - cdf_min) / denom * 255), 0, 255).astype(np.uint8)
+        lut      = numpy.clip(
+            numpy.round((cdf - cdf_min) / denom * 255), 0, 255).astype(numpy.uint8)
 
-        new_luma = lut[luma].astype(np.float32)
-        scale    = new_luma / np.maximum(luma.astype(np.float32), 1.0)
+        new_luma = lut[luma].astype(numpy.float32)
+        scale    = new_luma / numpy.maximum(luma.astype(numpy.float32), 1.0)
 
-        arr[:, :, 2] = np.clip(R * scale, 0, 255).astype(np.uint8)
-        arr[:, :, 1] = np.clip(G * scale, 0, 255).astype(np.uint8)
-        arr[:, :, 0] = np.clip(B * scale, 0, 255).astype(np.uint8)
+        arr[:, :, 2] = numpy.clip(R * scale, 0, 255).astype(numpy.uint8)
+        arr[:, :, 1] = numpy.clip(G * scale, 0, 255).astype(numpy.uint8)
+        arr[:, :, 0] = numpy.clip(B * scale, 0, 255).astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
         # Fallback: per-channel equalization

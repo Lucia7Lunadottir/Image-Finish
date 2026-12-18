@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import qRed, qGreen, qBlue, qAlpha
 from tools.base_tool import BaseTool
@@ -46,9 +46,9 @@ class MagicEraserTool(BaseTool):
         arr = arr_full[:, :w, :]
 
         # Vectorized color matching mask computation
-        B = arr[..., 0].astype(np.int32)
-        G = arr[..., 1].astype(np.int32)
-        R = arr[..., 2].astype(np.int32)
+        B = arr[..., 0].astype(numpy.int32)
+        G = arr[..., 1].astype(numpy.int32)
+        R = arr[..., 2].astype(numpy.int32)
         A = arr[..., 3]
 
         dist_sq = (R - tr)**2 + (G - tg)**2 + (B - tb)**2
@@ -59,7 +59,7 @@ class MagicEraserTool(BaseTool):
 
         if contiguous:
             # Fast Flood Fill over boolean mask instead of slow img.pixel()
-            visited = np.zeros((h, w), dtype=bool)
+            visited = numpy.zeros((h, w), dtype=bool)
             stack = [(sy, sx)]
             visited[sy, sx] = True
             color_mask[sy, sx] = False
@@ -193,12 +193,12 @@ class BackgroundEraserTool(BaseTool):
         arr = arr_full[:, :w, :]
 
         roi = arr[min_y:max_y, min_x:max_x]
-        Y, X = np.ogrid[min_y - cy : max_y - cy, min_x - cx : max_x - cx]
+        Y, X = numpy.ogrid[min_y - cy : max_y - cy, min_x - cx : max_x - cx]
         circle_mask = (X**2 + Y**2) <= radius**2
         
-        roi_B = roi[..., 0].astype(np.int32)
-        roi_G = roi[..., 1].astype(np.int32)
-        roi_R = roi[..., 2].astype(np.int32)
+        roi_B = roi[..., 0].astype(numpy.int32)
+        roi_G = roi[..., 1].astype(numpy.int32)
+        roi_R = roi[..., 2].astype(numpy.int32)
         roi_A = roi[..., 3]
         
         color_dist_sq = (roi_R - sr)**2 + (roi_G - sg)**2 + (roi_B - sb)**2

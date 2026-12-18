@@ -10,43 +10,43 @@ def apply_black_white(src: QImage, reds: int, yellows: int, greens: int,
     Slider 100 = standard luminance; 0 = fully dark; 200 = doubly bright."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        B = arr[:, :, 0].astype(np.float32) / 255.0
-        G = arr[:, :, 1].astype(np.float32) / 255.0
-        R = arr[:, :, 2].astype(np.float32) / 255.0
+        B = arr[:, :, 0].astype(numpy.float32) / 255.0
+        G = arr[:, :, 1].astype(numpy.float32) / 255.0
+        R = arr[:, :, 2].astype(numpy.float32) / 255.0
 
         # Standard luminance
         L = 0.299 * R + 0.587 * G + 0.114 * B
 
         # HSV saturation (simpler than HLS for weighting purposes)
-        Cmax  = np.maximum(R, np.maximum(G, B))
-        Cmin  = np.minimum(R, np.minimum(G, B))
+        Cmax  = numpy.maximum(R, numpy.maximum(G, B))
+        Cmin  = numpy.minimum(R, numpy.minimum(G, B))
         delta = Cmax - Cmin
-        S = np.where(Cmax < 1e-6, 0.0, delta / Cmax)
+        S = numpy.where(Cmax < 1e-6, 0.0, delta / Cmax)
 
         # Hue in [0, 6)
-        H = np.zeros_like(R)
+        H = numpy.zeros_like(R)
         mask = delta > 1e-6
         d    = delta[mask]
-        H[mask] = np.where(
+        H[mask] = numpy.where(
             Cmax[mask] == R[mask], ((G[mask] - B[mask]) / d) % 6.0,
-            np.where(Cmax[mask] == G[mask],
+            numpy.where(Cmax[mask] == G[mask],
                      (B[mask] - R[mask]) / d + 2.0,
                      (R[mask] - G[mask]) / d + 4.0))
 
         # Sector weights: R=0, Y=1, G=2, C=3, B=4, M=5 (in hue[0..6))
-        w = np.array([reds, yellows, greens, cyans, blues, magentas],
-                     dtype=np.float32) / 100.0
-        h_floor  = np.floor(H).astype(int) % 6
-        h_frac   = H - np.floor(H)
+        w = numpy.array([reds, yellows, greens, cyans, blues, magentas],
+                     dtype=numpy.float32) / 100.0
+        h_floor  = numpy.floor(H).astype(int) % 6
+        h_frac   = H - numpy.floor(H)
         interp_w = w[h_floor] * (1.0 - h_frac) + w[(h_floor + 1) % 6] * h_frac
 
         # For grey pixels (S≈0) the sector weight has no effect
         # gray = L * (1 + (interp_w - 1) * S)
-        gray = np.clip(L * (1.0 + (interp_w - 1.0) * S) * 255.0,
-                       0, 255).astype(np.uint8)
+        gray = numpy.clip(L * (1.0 + (interp_w - 1.0) * S) * 255.0,
+                       0, 255).astype(numpy.uint8)
         arr[:, :, 0] = gray
         arr[:, :, 1] = gray
         arr[:, :, 2] = gray

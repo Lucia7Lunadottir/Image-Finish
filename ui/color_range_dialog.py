@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 from PyQt6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QDialogButtonBox,
     QSpinBox)
 from PyQt6.QtCore import Qt
@@ -84,9 +84,9 @@ class ColorRangeDialog(BaseDialog):
         from core.pixel_buffer import qimage_argb_view
         arr = qimage_argb_view(img, writable=False)[:, :w, :]
 
-        dist_sq = (arr[..., 2].astype(np.int32) - tr_c)**2 + \
-                  (arr[..., 1].astype(np.int32) - tg)**2 + \
-                  (arr[..., 0].astype(np.int32) - tb)**2
+        dist_sq = (arr[..., 2].astype(numpy.int32) - tr_c)**2 + \
+                  (arr[..., 1].astype(numpy.int32) - tg)**2 + \
+                  (arr[..., 0].astype(numpy.int32) - tb)**2
                   
         threshold_sq = (fuzz / 200.0)**2 * (255**2 * 3)
         self._final_mask = (dist_sq <= threshold_sq) & (arr[..., 3] > 0)
@@ -96,7 +96,7 @@ class ColorRangeDialog(BaseDialog):
         preview_img.fill(0)
         p_ptr = preview_img.bits()
         p_buf = (ctypes.c_uint8 * preview_img.sizeInBytes()).from_address(int(p_ptr))
-        np.ndarray((h, w), dtype=np.uint8, buffer=p_buf)[self._final_mask] = 255
+        numpy.ndarray((h, w), dtype=numpy.uint8, buffer=p_buf)[self._final_mask] = 255
         
         pixmap = QPixmap.fromImage(preview_img).scaled(
             self.preview_lbl.size(), 

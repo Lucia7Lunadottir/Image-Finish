@@ -27,7 +27,7 @@ import struct
 import zlib
 from dataclasses import dataclass, field
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QColorSpace, QImage, QPainter, QPainterPath
 
@@ -184,9 +184,9 @@ def _descriptor_color(desc: dict) -> QColor | None:
         return QColor.fromHsvF((desc.get("H   ", 0.0) % 360.0) / 360.0,
                                desc.get("Strt", 0.0) / 100.0, desc.get("Brgh", 0.0) / 100.0)
     if cls == "LbCl":
-        lab = [np.array([[desc.get("Lmnc", 0.0) * 255.0 / 100.0]]),
-               np.array([[desc.get("A   ", 0.0) + 128.0]]),
-               np.array([[desc.get("B   ", 0.0) + 128.0]])]
+        lab = [numpy.array([[desc.get("Lmnc", 0.0) * 255.0 / 100.0]]),
+               numpy.array([[desc.get("A   ", 0.0) + 128.0]]),
+               numpy.array([[desc.get("B   ", 0.0) + 128.0]])]
         r, g, b = _LabMode().to_rgb(lab)[0, 0]
         return QColor(int(r), int(g), int(b))
     return None
@@ -220,31 +220,31 @@ class _SolidFill(_Fill):
         return img
 
 
-def _srgb_to_linear(c: np.ndarray) -> np.ndarray:
-    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+def _srgb_to_linear(c: numpy.ndarray) -> numpy.ndarray:
+    return numpy.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def _linear_to_srgb(c: np.ndarray) -> np.ndarray:
-    c = np.clip(c, 0.0, 1.0)
-    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+def _linear_to_srgb(c: numpy.ndarray) -> numpy.ndarray:
+    c = numpy.clip(c, 0.0, 1.0)
+    return numpy.where(c <= 0.0031308, c * 12.92, 1.055 * numpy.power(c, 1 / 2.4) - 0.055)
 
 
-_OKLAB_M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
+_OKLAB_M1 = numpy.array([[0.4122214708, 0.5363325363, 0.0514459929],
                       [0.2119034982, 0.6806995451, 0.1073969566],
-                      [0.0883024619, 0.2817188376, 0.6299787005]], np.float32)
-_OKLAB_M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
+                      [0.0883024619, 0.2817188376, 0.6299787005]], numpy.float32)
+_OKLAB_M2 = numpy.array([[0.2104542553, 0.7936177850, -0.0040720468],
                       [1.9779984951, -2.4285922050, 0.4505937099],
-                      [0.0259040371, 0.7827717662, -0.8086757660]], np.float32)
+                      [0.0259040371, 0.7827717662, -0.8086757660]], numpy.float32)
 
 
-def _srgb_to_oklab(c: np.ndarray) -> np.ndarray:
+def _srgb_to_oklab(c: numpy.ndarray) -> numpy.ndarray:
     lms = _srgb_to_linear(c) @ _OKLAB_M1.T
-    return np.cbrt(lms) @ _OKLAB_M2.T
+    return numpy.cbrt(lms) @ _OKLAB_M2.T
 
 
-def _oklab_to_srgb(c: np.ndarray) -> np.ndarray:
-    lms = (c @ np.linalg.inv(_OKLAB_M2).T) ** 3
-    return _linear_to_srgb(lms @ np.linalg.inv(_OKLAB_M1).T)
+def _oklab_to_srgb(c: numpy.ndarray) -> numpy.ndarray:
+    lms = (c @ numpy.linalg.inv(_OKLAB_M2).T) ** 3
+    return _linear_to_srgb(lms @ numpy.linalg.inv(_OKLAB_M1).T)
 
 
 class _GradientFill(_Fill):
@@ -289,7 +289,7 @@ class _GradientFill(_Fill):
         if not self.colors:
             raise PsdFormatError("gradient without colour stops")
         if not self.alphas:
-            self.alphas = [(0.0, 0.5, np.array([1.0])), (1.0, 0.5, np.array([1.0]))]
+            self.alphas = [(0.0, 0.5, numpy.array([1.0])), (1.0, 0.5, numpy.array([1.0]))]
 
     @staticmethod
     def _stop_color(stop: dict, resolve_color) -> tuple:
@@ -310,36 +310,36 @@ class _GradientFill(_Fill):
             if isinstance(st, dict):
                 out.append((min(1.0, max(0.0, st.get("Lctn", 0) / 4096.0)),
                             min(0.99, max(0.01, st.get("Mdpn", 50) / 100.0)),
-                            np.array(value(st), np.float32)))
+                            numpy.array(value(st), numpy.float32)))
         out.sort(key=lambda t: t[0])
         return out
 
     @staticmethod
-    def _interpolate(stops: list, z: np.ndarray) -> np.ndarray:
+    def _interpolate(stops: list, z: numpy.ndarray) -> numpy.ndarray:
         """Values at positions `z`; the midpoint of the stop pair is where
         the blend is half way."""
-        vals = np.empty(z.shape + stops[0][2].shape, np.float32)
+        vals = numpy.empty(z.shape + stops[0][2].shape, numpy.float32)
         vals[...] = stops[0][2]
         for (l0, _, v0), (l1, mid, v1) in zip(stops, stops[1:]):
             if l1 <= l0:
                 vals[z >= l1] = v1
                 continue
             sel = z >= l0
-            t = np.clip((z[sel] - l0) / (l1 - l0), 0.0, 1.0)
-            t = np.power(t, np.log(0.5) / np.log(mid))
+            t = numpy.clip((z[sel] - l0) / (l1 - l0), 0.0, 1.0)
+            t = numpy.power(t, numpy.log(0.5) / numpy.log(mid))
             vals[sel] = v0 + (v1 - v0) * t[..., None]
         vals[z >= stops[-1][0]] = stops[-1][2]
         return vals
 
-    def _interpolate_colors(self, z: np.ndarray) -> np.ndarray:
+    def _interpolate_colors(self, z: numpy.ndarray) -> numpy.ndarray:
         if self.method == "Lnr ":
             to_space, from_space = _srgb_to_linear, _linear_to_srgb
         elif self.method == "Perc":
             to_space, from_space = _srgb_to_oklab, _oklab_to_srgb
         else:
             return self._interpolate(self.colors, z)
-        stops = [(loc, mid, to_space(v.astype(np.float32))) for loc, mid, v in self.colors]
-        return np.clip(from_space(self._interpolate(stops, z)), 0.0, 1.0).astype(np.float32)
+        stops = [(loc, mid, to_space(v.astype(numpy.float32))) for loc, mid, v in self.colors]
+        return numpy.clip(from_space(self._interpolate(stops, z)), 0.0, 1.0).astype(numpy.float32)
 
     def paint(self, width, height, shape):
         box = QRectF(0, 0, width, height)
@@ -347,10 +347,10 @@ class _GradientFill(_Fill):
             box = shape.boundingRect()
         rgba = self.render(width, height, box)
         if shape is not None:
-            rgba[..., 3] *= path_mask(shape, width, height, antialias=True).astype(np.float32) / 255.0
-        return _rgba_to_qimage(np.clip(rgba * 255.0 + 0.5, 0, 255).astype(np.uint8))
+            rgba[..., 3] *= path_mask(shape, width, height, antialias=True).astype(numpy.float32) / 255.0
+        return _rgba_to_qimage(numpy.clip(rgba * 255.0 + 0.5, 0, 255).astype(numpy.uint8))
 
-    def render(self, width: int, height: int, box: QRectF) -> np.ndarray:
+    def render(self, width: int, height: int, box: QRectF) -> numpy.ndarray:
         """(h, w, 4) float RGBA in 0..1 for the whole canvas, the ramp laid
         out across `box`."""
         bw, bh = max(box.width(), 1.0), max(box.height(), 1.0)
@@ -360,27 +360,27 @@ class _GradientFill(_Fill):
             span *= self._ROUND_SPAN
         cx = box.x() + bw / 2 + self.offset[0] / 100.0 * bw
         cy = box.y() + bh / 2 + self.offset[1] / 100.0 * bh
-        X = (np.arange(width, dtype=np.float32) + 0.5 - cx) * (2.0 / span)
-        Y = (np.arange(height, dtype=np.float32) + 0.5 - cy) * (2.0 / span)
-        X, Y = np.meshgrid(X, Y)
-        th = np.radians(self.angle % 360.0)
-        along = np.cos(th) * X - np.sin(th) * Y
+        X = (numpy.arange(width, dtype=numpy.float32) + 0.5 - cx) * (2.0 / span)
+        Y = (numpy.arange(height, dtype=numpy.float32) + 0.5 - cy) * (2.0 / span)
+        X, Y = numpy.meshgrid(X, Y)
+        th = numpy.radians(self.angle % 360.0)
+        along = numpy.cos(th) * X - numpy.sin(th) * Y
         if self.kind == "Lnr ":
             z = 0.5 * (along + 1.0)
         elif self.kind == "Rdl ":
-            z = np.hypot(X, Y)
+            z = numpy.hypot(X, Y)
         elif self.kind == "Angl":
-            z = ((np.degrees(np.arctan2(Y, X)) + self.angle) % 360.0) / 360.0
+            z = ((numpy.degrees(numpy.arctan2(Y, X)) + self.angle) % 360.0) / 360.0
         elif self.kind == "Rflc":
-            z = np.abs(along)
+            z = numpy.abs(along)
         else:                                            # diamond
-            z = np.abs(along) + np.abs(np.sin(th) * X + np.cos(th) * Y)
-        z = np.clip(z, 0.0, 1.0)
+            z = numpy.abs(along) + numpy.abs(numpy.sin(th) * X + numpy.cos(th) * Y)
+        z = numpy.clip(z, 0.0, 1.0)
         if self.reverse:
             z = 1.0 - z
         rgb = self._interpolate_colors(z)
         alpha = self._interpolate(self.alphas, z)
-        return np.concatenate([rgb, alpha], axis=2)
+        return numpy.concatenate([rgb, alpha], axis=2)
 
 
 # ── vector masks ─────────────────────────────────────────────────────────────
@@ -570,11 +570,11 @@ class _ChannelDecoder:
     def row_bytes(self, width: int) -> int:
         return (width * self.depth + 7) // 8
 
-    def decode(self, data: memoryview, width: int, height: int, linear: bool) -> np.ndarray:
+    def decode(self, data: memoryview, width: int, height: int, linear: bool) -> numpy.ndarray:
         if width <= 0 or height <= 0:
-            return np.zeros((max(height, 0), max(width, 0)), np.uint8)
+            return numpy.zeros((max(height, 0), max(width, 0)), numpy.uint8)
         if len(data) < 2:
-            return np.zeros((height, width), np.uint8)
+            return numpy.zeros((height, width), numpy.uint8)
         compression = struct.unpack_from(">H", data, 0)[0]
         raw = self.decompress(compression, data[2:], width, height)
         return self.to_uint8(raw, width, height, linear)
@@ -599,33 +599,33 @@ class _ChannelDecoder:
 
     def _undo_prediction(self, raw: bytes, width: int, height: int) -> bytes:
         if self.depth == 8:
-            a = np.frombuffer(raw, np.uint8).reshape(height, width)
-            return np.cumsum(a, axis=1, dtype=np.uint8).tobytes()
+            a = numpy.frombuffer(raw, numpy.uint8).reshape(height, width)
+            return numpy.cumsum(a, axis=1, dtype=numpy.uint8).tobytes()
         if self.depth == 16:
-            a = np.frombuffer(raw, ">u2").reshape(height, width).astype(np.uint16)
-            return np.cumsum(a, axis=1, dtype=np.uint16).astype(">u2").tobytes()
+            a = numpy.frombuffer(raw, ">u2").reshape(height, width).astype(numpy.uint16)
+            return numpy.cumsum(a, axis=1, dtype=numpy.uint16).astype(">u2").tobytes()
         if self.depth == 32:
             # Byte-wise delta over each row, whose bytes are stored as four
             # planes (all 1st bytes of the row, then all 2nd bytes, ...).
-            a = np.frombuffer(raw, np.uint8).reshape(height, width * 4)
-            a = np.cumsum(a, axis=1, dtype=np.uint8)
+            a = numpy.frombuffer(raw, numpy.uint8).reshape(height, width * 4)
+            a = numpy.cumsum(a, axis=1, dtype=numpy.uint8)
             return a.reshape(height, 4, width).transpose(0, 2, 1).tobytes()
         raise PsdFormatError("ZIP prediction on 1-bit data")
 
-    def to_uint8(self, raw: bytes, width: int, height: int, linear: bool) -> np.ndarray:
+    def to_uint8(self, raw: bytes, width: int, height: int, linear: bool) -> numpy.ndarray:
         if self.depth == 8:
-            return np.frombuffer(raw, np.uint8).reshape(height, width).copy()
+            return numpy.frombuffer(raw, numpy.uint8).reshape(height, width).copy()
         if self.depth == 16:
-            a = np.frombuffer(raw, ">u2").reshape(height, width).astype(np.uint32)
-            return ((a * 255 + 32767) // 65535).astype(np.uint8)
+            a = numpy.frombuffer(raw, ">u2").reshape(height, width).astype(numpy.uint32)
+            return ((a * 255 + 32767) // 65535).astype(numpy.uint8)
         if self.depth == 32:
-            a = np.clip(np.frombuffer(raw, ">f4").reshape(height, width), 0.0, 1.0)
+            a = numpy.clip(numpy.frombuffer(raw, ">f4").reshape(height, width), 0.0, 1.0)
             if linear:
-                a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
-            return np.clip(a * 255.0 + 0.5, 0, 255).astype(np.uint8)
+                a = numpy.where(a <= 0.0031308, a * 12.92, 1.055 * numpy.power(a, 1 / 2.4) - 0.055)
+            return numpy.clip(a * 255.0 + 0.5, 0, 255).astype(numpy.uint8)
         # 1-bit bitmap: 1 = black
-        bits = np.unpackbits(np.frombuffer(raw, np.uint8).reshape(height, -1), axis=1)[:, :width]
-        return np.where(bits == 1, 0, 255).astype(np.uint8)
+        bits = numpy.unpackbits(numpy.frombuffer(raw, numpy.uint8).reshape(height, -1), axis=1)[:, :width]
+        return numpy.where(bits == 1, 0, 255).astype(numpy.uint8)
 
 
 # ── colour modes ─────────────────────────────────────────────────────────────
@@ -636,7 +636,7 @@ class _ColorMode:
     linear_channels = True
     icc_model = None            # QColorSpace.ColorModel an ICC profile must have
 
-    def to_rgb(self, channels: list) -> np.ndarray:
+    def to_rgb(self, channels: list) -> numpy.ndarray:
         raise NotImplementedError
 
     def icc_source(self, channels: list) -> QImage | None:
@@ -649,10 +649,10 @@ class _RgbMode(_ColorMode):
     icc_model = QColorSpace.ColorModel.Rgb
 
     def to_rgb(self, channels):
-        return np.dstack(channels)
+        return numpy.dstack(channels)
 
     def icc_source(self, channels):
-        return _array_qimage(np.dstack(channels), QImage.Format.Format_RGB888)
+        return _array_qimage(numpy.dstack(channels), QImage.Format.Format_RGB888)
 
 
 class _GrayMode(_ColorMode):
@@ -660,7 +660,7 @@ class _GrayMode(_ColorMode):
     icc_model = QColorSpace.ColorModel.Gray
 
     def to_rgb(self, channels):
-        return np.dstack([channels[0]] * 3)
+        return numpy.dstack([channels[0]] * 3)
 
     def icc_source(self, channels):
         return _array_qimage(channels[0], QImage.Format.Format_Grayscale8)
@@ -673,17 +673,17 @@ class _CmykMode(_ColorMode):
     icc_model = QColorSpace.ColorModel.Cmyk
 
     def to_rgb(self, channels):
-        c, m, y, k = (ch.astype(np.uint16) for ch in channels)
-        return np.dstack([(c * k + 127) // 255, (m * k + 127) // 255,
-                          (y * k + 127) // 255]).astype(np.uint8)
+        c, m, y, k = (ch.astype(numpy.uint16) for ch in channels)
+        return numpy.dstack([(c * k + 127) // 255, (m * k + 127) // 255,
+                          (y * k + 127) // 255]).astype(numpy.uint8)
 
     def icc_source(self, channels):
-        ink = 255 - np.dstack(channels)
+        ink = 255 - numpy.dstack(channels)
         return _array_qimage(ink, QImage.Format.Format_CMYK8888)
 
 
-def _array_qimage(a: np.ndarray, fmt: QImage.Format) -> QImage:
-    a = np.ascontiguousarray(a)
+def _array_qimage(a: numpy.ndarray, fmt: QImage.Format) -> QImage:
+    a = numpy.ascontiguousarray(a)
     h, w = a.shape[:2]
     return QImage(a.data, w, h, a.strides[0], fmt).copy()
 
@@ -704,7 +704,7 @@ class _IccConverter:
                 logger.info("PSD ICC profile not usable for this mode; converting without it")
         self._srgb = QColorSpace(QColorSpace.NamedColorSpace.SRgb)
 
-    def to_rgb(self, channels: list) -> np.ndarray:
+    def to_rgb(self, channels: list) -> numpy.ndarray:
         if self._cs is not None:
             src = self._mode.icc_source(channels)
             if src is not None:
@@ -712,7 +712,7 @@ class _IccConverter:
                 out = src.convertedToColorSpace(self._srgb, QImage.Format.Format_RGB888)
                 if not out.isNull():
                     h, w = out.height(), out.width()
-                    buf = np.frombuffer(out.constBits().asstring(out.sizeInBytes()), np.uint8)
+                    buf = numpy.frombuffer(out.constBits().asstring(out.sizeInBytes()), numpy.uint8)
                     return buf.reshape(h, out.bytesPerLine())[:, :w * 3].reshape(h, w, 3).copy()
         return self._mode.to_rgb(channels)
 
@@ -722,21 +722,21 @@ class _LabMode(_ColorMode):
     linear_channels = False
 
     def to_rgb(self, channels):
-        L = channels[0].astype(np.float32) * (100.0 / 255.0)
-        a = channels[1].astype(np.float32) - 128.0
-        b = channels[2].astype(np.float32) - 128.0
+        L = channels[0].astype(numpy.float32) * (100.0 / 255.0)
+        a = channels[1].astype(numpy.float32) - 128.0
+        b = channels[2].astype(numpy.float32) - 128.0
         fy = (L + 16.0) / 116.0
         fx, fz = fy + a / 500.0, fy - b / 200.0
 
         def finv(t):
-            return np.where(t > 6 / 29, t ** 3, 3 * (6 / 29) ** 2 * (t - 4 / 29))
+            return numpy.where(t > 6 / 29, t ** 3, 3 * (6 / 29) ** 2 * (t - 4 / 29))
         x, y, z = 0.95047 * finv(fx), finv(fy), 1.08883 * finv(fz)   # D65
         r = 3.2406 * x - 1.5372 * y - 0.4986 * z
         g = -0.9689 * x + 1.8758 * y + 0.0415 * z
         bl = 0.0557 * x - 0.2040 * y + 1.0570 * z
-        rgb = np.clip(np.dstack([r, g, bl]), 0.0, 1.0)
-        rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(rgb, 1 / 2.4) - 0.055)
-        return np.clip(rgb * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        rgb = numpy.clip(numpy.dstack([r, g, bl]), 0.0, 1.0)
+        rgb = numpy.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * numpy.power(rgb, 1 / 2.4) - 0.055)
+        return numpy.clip(rgb * 255.0 + 0.5, 0, 255).astype(numpy.uint8)
 
 
 class _IndexedMode(_ColorMode):
@@ -744,7 +744,7 @@ class _IndexedMode(_ColorMode):
     channel_ids = (0,)
 
     def __init__(self, palette: bytes):
-        pal = np.frombuffer(palette[:768].ljust(768, b"\0"), np.uint8)
+        pal = numpy.frombuffer(palette[:768].ljust(768, b"\0"), numpy.uint8)
         self._lut = pal.reshape(3, 256).T
 
     def to_rgb(self, channels):
@@ -968,10 +968,10 @@ class PsdFile:
         cls = clr.get("_class")
         channels = None
         if cls == "CMYC" and isinstance(self.color_mode, _CmykMode):
-            channels = [np.array([[255.0 - clr.get(k, 0.0) * 2.55]]).round().astype(np.uint8)
+            channels = [numpy.array([[255.0 - clr.get(k, 0.0) * 2.55]]).round().astype(numpy.uint8)
                         for k in ("Cyn ", "Mgnt", "Ylw ", "Blck")]
         elif cls == "Grsc" and type(self.color_mode) is _GrayMode:
-            channels = [np.array([[255.0 - clr.get("Gry ", 0.0) * 2.55]]).round().astype(np.uint8)]
+            channels = [numpy.array([[255.0 - clr.get("Gry ", 0.0) * 2.55]]).round().astype(numpy.uint8)]
         if channels is not None:
             return tuple(int(v) for v in self.colors.to_rgb(channels)[0, 0])
         color = _descriptor_color(clr)
@@ -984,7 +984,7 @@ class PsdFile:
         return (rec.rect.width > 0 and rec.rect.height > 0 and
                 any(cid >= 0 and len(data) > 2 for cid, data in rec.channel_data.items()))
 
-    def _layer_planes(self, rec: PsdLayerRecord) -> tuple[np.ndarray, np.ndarray]:
+    def _layer_planes(self, rec: PsdLayerRecord) -> tuple[numpy.ndarray, numpy.ndarray]:
         """(h, w, 3) RGB and (h, w) alpha of the layer's own rect."""
         w, h = rec.rect.width, rec.rect.height
         mode = self.color_mode
@@ -994,17 +994,17 @@ class PsdFile:
         if -1 in rec.channel_data:
             alpha = self.decoder.decode(rec.channel_data[-1], w, h, linear=False)
         else:
-            alpha = np.full((h, w), 255, np.uint8)
+            alpha = numpy.full((h, w), 255, numpy.uint8)
         return self.colors.to_rgb(colour), alpha
 
-    def layer_rgba(self, rec: PsdLayerRecord) -> np.ndarray | None:
+    def layer_rgba(self, rec: PsdLayerRecord) -> numpy.ndarray | None:
         """(h, w, 4) straight-alpha RGBA of the layer's own rect."""
         if not self.has_pixels(rec):
             return None
         rgb, alpha = self._layer_planes(rec)
-        return np.dstack([rgb, alpha])
+        return numpy.dstack([rgb, alpha])
 
-    def paste_layer(self, rec: PsdLayerRecord, canvas: np.ndarray) -> bool:
+    def paste_layer(self, rec: PsdLayerRecord, canvas: numpy.ndarray) -> bool:
         """Write the layer's pixels into a document-size (H, W, 4) RGBA
         array, without building a full RGBA copy of the rect first (these
         are tens of MB per layer). False when the layer has no pixels."""
@@ -1015,20 +1015,20 @@ class PsdFile:
         _paste(canvas[..., 3], alpha, rec.rect.left, rec.rect.top)
         return True
 
-    def layer_mask(self, rec: PsdLayerRecord) -> np.ndarray | None:
+    def layer_mask(self, rec: PsdLayerRecord) -> numpy.ndarray | None:
         """Document-size 0..1 mask values, or None when the layer has none.
         Outside its own rect a PSD mask is its default colour."""
         m = rec.mask
         if m is None:
             return None
-        values = np.full((self.height, self.width), m.default_color / 255.0, np.float32)
+        values = numpy.full((self.height, self.width), m.default_color / 255.0, numpy.float32)
         mw, mh = m.rect.width, m.rect.height
         if -2 in rec.channel_data and mw and mh:
             src = self.decoder.decode(rec.channel_data[-2], mw, mh, linear=False)
-            _paste(values, src.astype(np.float32) / 255.0, m.rect.left, m.rect.top)
+            _paste(values, src.astype(numpy.float32) / 255.0, m.rect.left, m.rect.top)
         return values
 
-    def merged_rgba(self) -> np.ndarray:
+    def merged_rgba(self) -> numpy.ndarray:
         """The flattened image stored after the layer section."""
         r = self._r
         r.pos = self._merged_offset
@@ -1040,8 +1040,8 @@ class PsdFile:
         n = self.channel_count
         if compression == 1:
             count_size = 4 if r.psb else 2
-            counts = np.frombuffer(bytes(body[:n * h * count_size]),
-                                   ">u4" if count_size == 4 else ">u2").astype(np.int64)
+            counts = numpy.frombuffer(bytes(body[:n * h * count_size]),
+                                   ">u4" if count_size == 4 else ">u2").astype(numpy.int64)
             per_channel = counts.reshape(n, h).sum(axis=1)
             offset = n * h * count_size
             raws = []
@@ -1057,17 +1057,17 @@ class PsdFile:
 
         mode = self.color_mode
         colour = [dec.to_uint8(raws[i], w, h, mode.linear_channels) if i < n
-                  else np.zeros((h, w), np.uint8)
+                  else numpy.zeros((h, w), numpy.uint8)
                   for i in range(len(mode.channel_ids))]
         alpha_index = len(mode.channel_ids)
         if self.merged_has_alpha and alpha_index < n:
             alpha = dec.to_uint8(raws[alpha_index], w, h, linear=False)
         else:
-            alpha = np.full((h, w), 255, np.uint8)
-        return np.dstack([self.colors.to_rgb(colour), alpha])
+            alpha = numpy.full((h, w), 255, numpy.uint8)
+        return numpy.dstack([self.colors.to_rgb(colour), alpha])
 
 
-def _paste(dst: np.ndarray, src: np.ndarray, left: int, top: int) -> None:
+def _paste(dst: numpy.ndarray, src: numpy.ndarray, left: int, top: int) -> None:
     """Copy `src` into `dst` at (left, top), clipped to `dst`."""
     h, w = dst.shape[:2]
     sh, sw = src.shape[:2]
@@ -1158,7 +1158,7 @@ class PsdImporter:
         layer = RasterLayer(rec.name, w, h)
         layer.parent_id = parent_id
         vm = rec.vector_mask
-        canvas = np.zeros((h, w, 4), np.uint8)
+        canvas = numpy.zeros((h, w, 4), numpy.uint8)
         if self._psd.paste_layer(rec, canvas):
             layer.image = _rgba_to_qimage(canvas)
             # A fill/shape layer's stored pixels already are the shape;
@@ -1233,8 +1233,8 @@ class PsdImporter:
             layer.opacity = (rec.opacity / 255.0) * (rec.fill_opacity / 255.0)
 
 
-def _rgba_to_qimage(rgba: np.ndarray) -> QImage:
+def _rgba_to_qimage(rgba: numpy.ndarray) -> QImage:
     h, w = rgba.shape[:2]
-    rgba = np.ascontiguousarray(rgba)
+    rgba = numpy.ascontiguousarray(rgba)
     img = QImage(rgba.data, w, h, w * 4, QImage.Format.Format_RGBA8888).copy()
     return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

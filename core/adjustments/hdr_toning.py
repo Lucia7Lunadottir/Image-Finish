@@ -24,30 +24,30 @@ from core.adjustments._widgets import _FSliderRow
 
 def _box_blur_ch(ch, r):
     """2-D separable box blur of a 2-D float32 array."""
-    import numpy as np
+    import numpy
     h, w = ch.shape
     r = max(1, min(r, min(h, w) // 2 - 1))
 
-    cs = np.cumsum(ch, axis=1, dtype=np.float32)
-    cs = np.hstack([np.zeros((h, 1), dtype=np.float32), cs])
-    e  = np.minimum(np.arange(w) + r + 1, w)
-    s  = np.maximum(np.arange(w) - r,     0)
-    row = (cs[:, e] - cs[:, s]) / (e - s).astype(np.float32)
+    cs = numpy.cumsum(ch, axis=1, dtype=numpy.float32)
+    cs = numpy.hstack([numpy.zeros((h, 1), dtype=numpy.float32), cs])
+    e  = numpy.minimum(numpy.arange(w) + r + 1, w)
+    s  = numpy.maximum(numpy.arange(w) - r,     0)
+    row = (cs[:, e] - cs[:, s]) / (e - s).astype(numpy.float32)
 
-    cs2 = np.cumsum(row, axis=0, dtype=np.float32)
-    cs2 = np.vstack([np.zeros((1, w), dtype=np.float32), cs2])
-    ev  = np.minimum(np.arange(h) + r + 1, h)          # 1-D (h,)
-    sv  = np.maximum(np.arange(h) - r,     0)          # 1-D (h,)
+    cs2 = numpy.cumsum(row, axis=0, dtype=numpy.float32)
+    cs2 = numpy.vstack([numpy.zeros((1, w), dtype=numpy.float32), cs2])
+    ev  = numpy.minimum(numpy.arange(h) + r + 1, h)          # 1-D (h,)
+    sv  = numpy.maximum(numpy.arange(h) - r,     0)          # 1-D (h,)
     col = (cs2[ev, :] - cs2[sv, :])                    # (h, w)
-    col /= (ev - sv).astype(np.float32).reshape(-1, 1) # broadcast /= (h,1)
-    return col.astype(np.float32)
+    col /= (ev - sv).astype(numpy.float32).reshape(-1, 1) # broadcast /= (h,1)
+    return col.astype(numpy.float32)
 
 
 def _gauss_blur(arr_f, r):
     """Approximate Gaussian blur via 3 box-blur passes on each channel.
     arr_f: H×W×3 float32, r: kernel half-width."""
-    import numpy as np
-    out = np.empty_like(arr_f)
+    import numpy
+    out = numpy.empty_like(arr_f)
     for c in range(3):
         ch = arr_f[:, :, c]
         ch = _box_blur_ch(ch, r)
@@ -69,13 +69,13 @@ def apply_hdr_toning(src: QImage, radius: int, strength: float,
     """
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        orig_f = arr[:, :, :3].astype(np.float32) / 255.0
+        orig_f = arr[:, :, :3].astype(numpy.float32) / 255.0
 
-        blurred = np.clip(_gauss_blur(orig_f, max(1, int(radius))), 0.0, 1.0)
-        result  = _hdr_combine(np, orig_f, blurred, strength, gamma, detail)
+        blurred = numpy.clip(_gauss_blur(orig_f, max(1, int(radius))), 0.0, 1.0)
+        result  = _hdr_combine(numpy, orig_f, blurred, strength, gamma, detail)
 
         arr[:, :, :3] = result
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
@@ -84,14 +84,14 @@ def apply_hdr_toning(src: QImage, radius: int, strength: float,
         return _hdr_fallback(img, radius, strength, gamma, detail)
 
 
-def _hdr_combine(np, orig_f, blurred, strength, gamma, detail):
+def _hdr_combine(numpy, orig_f, blurred, strength, gamma, detail):
     """Fast numpy core shared by standalone function and dialog preview."""
     inv_gamma  = 1.0 / max(gamma, 0.001)
-    blurred_g  = np.power(blurred, inv_gamma)          # gamma on low-freq
+    blurred_g  = numpy.power(blurred, inv_gamma)          # gamma on low-freq
     hf         = orig_f - blurred                      # high-freq detail
-    enhanced   = np.clip(blurred_g + hf * (1.0 + detail), 0.0, 1.0)
+    enhanced   = numpy.clip(blurred_g + hf * (1.0 + detail), 0.0, 1.0)
     result     = orig_f + (enhanced - orig_f) * strength
-    return np.clip(result * 255.0, 0, 255).astype(np.uint8)
+    return numpy.clip(result * 255.0, 0, 255).astype(numpy.uint8)
 
 
 def _hdr_fallback(img, radius, strength, gamma, detail):
@@ -145,10 +145,10 @@ class HDRToningDialog(_AdjustDialog):
         # Pre-extract pixel data once (like _orig_argb32 in base class)
         self._np_ok = False
         try:
-            import numpy as np
+            import numpy
             _arr = _const_arr(self._orig_argb32)
-            self._orig_bgr   = np.ascontiguousarray(_arr[:, :, :3])  # BGR uint8
-            self._orig_f     = self._orig_bgr.astype(np.float32) / 255.0
+            self._orig_bgr   = numpy.ascontiguousarray(_arr[:, :, :3])  # BGR uint8
+            self._orig_f     = self._orig_bgr.astype(numpy.float32) / 255.0
             self._orig_alpha = _arr[:, :, 3].copy()
             self._np_ok = True
         except ImportError:
@@ -176,10 +176,10 @@ class HDRToningDialog(_AdjustDialog):
         silently keep computing from the stale downscaled arrays."""
         if not self._np_ok:
             return
-        import numpy as np
+        import numpy
         _arr = _const_arr(self._orig_argb32)
-        self._orig_bgr   = np.ascontiguousarray(_arr[:, :, :3])
-        self._orig_f     = self._orig_bgr.astype(np.float32) / 255.0
+        self._orig_bgr   = numpy.ascontiguousarray(_arr[:, :, :3])
+        self._orig_f     = self._orig_bgr.astype(numpy.float32) / 255.0
         self._orig_alpha = _arr[:, :, 3].copy()
         self._blur_radius = None
         self._blur_cache  = None
@@ -196,21 +196,21 @@ class HDRToningDialog(_AdjustDialog):
             return apply_hdr_toning(src, radius=radius, strength=strength,
                                     gamma=gamma, detail=detail)
 
-        import numpy as np
+        import numpy
 
         # ── 1. Blur (cached by radius) ────────────────────────────────────
         if self._blur_radius != radius:
             self._blur_radius = radius
-            self._blur_cache  = np.clip(
+            self._blur_cache  = numpy.clip(
                 _gauss_blur(self._orig_f, max(1, radius)), 0.0, 1.0)
 
         # ── 2. Gamma + detail + blend (fast, no blur needed) ─────────────
         result_u8 = _hdr_combine(
-            np, self._orig_f, self._blur_cache, strength, gamma, detail)
+            numpy, self._orig_f, self._blur_cache, strength, gamma, detail)
 
         # ── 3. Write output (preserve alpha) ─────────────────────────────
         h, w = src.height(), src.width()
-        out = np.empty((h, w, 4), dtype=np.uint8)
+        out = numpy.empty((h, w, 4), dtype=numpy.uint8)
         out[:, :, :3] = result_u8
         out[:, :,  3] = self._orig_alpha
 

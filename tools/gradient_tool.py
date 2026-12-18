@@ -1,5 +1,5 @@
 import math
-import numpy as np
+import numpy
 
 from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtGui import QPainter, QColor
@@ -93,12 +93,12 @@ class GradientTool(BaseTool):
         painter.end()
 
         if lock_a:
-            new_alpha = arr[..., 3].astype(np.float32)
+            new_alpha = arr[..., 3].astype(numpy.float32)
             new_alpha[new_alpha == 0] = 1.0
-            ratio = orig_alpha.astype(np.float32) / new_alpha
-            arr[..., 0] = np.clip(arr[..., 0] * ratio, 0, 255).astype(np.uint8)
-            arr[..., 1] = np.clip(arr[..., 1] * ratio, 0, 255).astype(np.uint8)
-            arr[..., 2] = np.clip(arr[..., 2] * ratio, 0, 255).astype(np.uint8)
+            ratio = orig_alpha.astype(numpy.float32) / new_alpha
+            arr[..., 0] = numpy.clip(arr[..., 0] * ratio, 0, 255).astype(numpy.uint8)
+            arr[..., 1] = numpy.clip(arr[..., 1] * ratio, 0, 255).astype(numpy.uint8)
+            arr[..., 2] = numpy.clip(arr[..., 2] * ratio, 0, 255).astype(numpy.uint8)
             arr[..., 3] = orig_alpha
             
         self._start = None

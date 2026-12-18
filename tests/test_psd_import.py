@@ -5,7 +5,7 @@ tests need no PSD library (the app has none either) and each one pins one
 part of the format."""
 import struct
 
-import numpy as np
+import numpy
 import pytest
 from PyQt6.QtGui import QColorSpace, QImage
 
@@ -29,9 +29,9 @@ def _packbits_row(row: bytes) -> bytes:
     return bytes(out)
 
 
-def _channel(plane: np.ndarray, compression: int, psb: bool) -> bytes:
+def _channel(plane: numpy.ndarray, compression: int, psb: bool) -> bytes:
     """One channel's data: compression word + payload."""
-    raw = plane.astype(">u2").tobytes() if plane.dtype == np.uint16 else plane.astype(np.uint8).tobytes()
+    raw = plane.astype(">u2").tobytes() if plane.dtype == numpy.uint16 else plane.astype(numpy.uint8).tobytes()
     if compression == 0:
         return struct.pack(">H", 0) + raw
     h = plane.shape[0]
@@ -124,14 +124,14 @@ def psd(width, height, layers=(), *, channels=3, depth=8, mode=3, version=1,
         section = length + info + struct.pack(">I", 0)              # + global mask info
     out += struct.pack(">Q" if psb else ">I", len(section)) + section
 
-    planes = merged or [np.zeros((height, width), np.uint8)] * channels
+    planes = merged or [numpy.zeros((height, width), numpy.uint8)] * channels
     out += struct.pack(">H", 0) + b"".join(
-        p.astype(">u2").tobytes() if depth == 16 else p.astype(np.uint8).tobytes() for p in planes)
+        p.astype(">u2").tobytes() if depth == 16 else p.astype(numpy.uint8).tobytes() for p in planes)
     return out
 
 
-def solid(h, w, value, dtype=np.uint8):
-    return np.full((h, w), value, dtype)
+def solid(h, w, value, dtype=numpy.uint8):
+    return numpy.full((h, w), value, dtype)
 
 
 def rgb_planes(h, w, r, g, b, a=None):
@@ -312,12 +312,12 @@ def test_unicode_name_wins_over_pascal_name(qapp, tmp_path):
 
 
 def test_alpha_channel_and_layer_mask(qapp, tmp_path):
-    mask_data = np.array([[0, 255], [128, 255]], np.uint8)
+    mask_data = numpy.array([[0, 255], [128, 255]], numpy.uint8)
     doc, _ = load(tmp_path, psd(4, 4, [
         layer("masked", (0, 0, 4, 4), rgb_planes(4, 4, 200, 100, 50, a=128),
               mask=((1, 1, 3, 3), 255, False, mask_data)),
         layer("mask off", (0, 0, 4, 4), rgb_planes(4, 4, 1, 1, 1),
-              mask=((0, 0, 1, 1), 0, True, np.zeros((1, 1), np.uint8))),
+              mask=((0, 0, 1, 1), 0, True, numpy.zeros((1, 1), numpy.uint8))),
     ]))
     masked, off = doc.layers
     assert rgba_at(masked.image, 0, 0)[3] == 128
@@ -332,7 +332,7 @@ def test_alpha_channel_and_layer_mask(qapp, tmp_path):
 
 
 def test_rle_compressed_channels(qapp, tmp_path):
-    gradient = np.tile(np.arange(0, 200, 10, dtype=np.uint8), (3, 1))   # literal runs
+    gradient = numpy.tile(numpy.arange(0, 200, 10, dtype=numpy.uint8), (3, 1))   # literal runs
     doc, _ = load(tmp_path, psd(20, 3, [
         layer("rle", (0, 0, 3, 20), {0: gradient, 1: solid(3, 20, 7), 2: solid(3, 20, 9)},
               compression=1),
@@ -350,8 +350,8 @@ def test_psb_large_document_format(qapp, tmp_path):
 
 
 def test_16_bit_layers_from_lr16_block(qapp, tmp_path):
-    planes = {0: solid(2, 2, 65535, np.uint16), 1: solid(2, 2, 32768, np.uint16),
-              2: solid(2, 2, 0, np.uint16)}
+    planes = {0: solid(2, 2, 65535, numpy.uint16), 1: solid(2, 2, 32768, numpy.uint16),
+              2: solid(2, 2, 0, numpy.uint16)}
     doc, _ = load(tmp_path, psd(2, 2, [layer("deep", (0, 0, 2, 2), planes)],
                                 depth=16, layers_in_block=True))
     assert doc.layers[0].name == "deep"

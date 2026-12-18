@@ -1,6 +1,6 @@
 """Filter > Blur Gallery (see ui/filter_gallery.py). Every mode has a
 draggable centre; Iris / Tilt-Shift / Path draw their focus geometry."""
-import numpy as np
+import numpy
 from PyQt6.QtCore import Qt, QPointF
 from PyQt6.QtGui import QColor, QImage, QPainter, QPen
 
@@ -54,7 +54,7 @@ class _MaskedBlur(_GalleryBlur):
             return ctx.orig_img.copy()
         blurred = self._blurred(src, r)
         mask = self._mask(src, p, ctx)
-        return (src.astype(np.float32) * (1.0 - mask) + blurred.astype(np.float32) * mask).astype(np.uint8)
+        return (src.astype(numpy.float32) * (1.0 - mask) + blurred.astype(numpy.float32) * mask).astype(numpy.uint8)
 
 
 class FieldBlur(_MaskedBlur):
@@ -63,7 +63,7 @@ class FieldBlur(_MaskedBlur):
 
     def _mask(self, src, p, ctx):
         h, w = src.shape[:2]
-        return np.ones((h, w, 1), dtype=np.float32)
+        return numpy.ones((h, w, 1), dtype=numpy.float32)
 
 
 class IrisBlur(_MaskedBlur):
@@ -71,15 +71,15 @@ class IrisBlur(_MaskedBlur):
     params = (_BLUR, _FOCUS, _TRANSITION)
 
     def _distance(self, X, Y, p, ctx):
-        return np.sqrt((X - ctx.cx) ** 2 + (Y - ctx.cy) ** 2)
+        return numpy.sqrt((X - ctx.cx) ** 2 + (Y - ctx.cy) ** 2)
 
     def _mask(self, src, p, ctx):
         h, w = src.shape[:2]
-        Y, X = np.ogrid[:h, :w]
+        Y, X = numpy.ogrid[:h, :w]
         max_dim = max(h, w)
         focus = (p["focus"] / 100.0) * (max_dim / 2.0)
         trans = max(1.0, (p["transition"] / 100.0) * (max_dim / 2.0))
-        m = np.clip((self._distance(X, Y, p, ctx) - focus) / trans, 0.0, 1.0)[..., np.newaxis]
+        m = numpy.clip((self._distance(X, Y, p, ctx) - focus) / trans, 0.0, 1.0)[..., numpy.newaxis]
         return m * m * (3.0 - 2.0 * m)     # smoothstep
 
     def _paint_geometry(self, p, dialog, w, focus, trans, params, zoom):
@@ -93,8 +93,8 @@ class TiltShiftBlur(IrisBlur):
     params = (_BLUR, _FOCUS, _TRANSITION, _ANGLE)
 
     def _distance(self, X, Y, p, ctx):
-        theta = np.radians(p["angle"])
-        return np.abs((X - ctx.cx) * np.sin(theta) + (Y - ctx.cy) * np.cos(theta))
+        theta = numpy.radians(p["angle"])
+        return numpy.abs((X - ctx.cx) * numpy.sin(theta) + (Y - ctx.cy) * numpy.cos(theta))
 
     def _paint_geometry(self, p, dialog, w, focus, trans, params, zoom):
         p.translate(dialog.cx, dialog.cy)
@@ -135,7 +135,7 @@ class _StepBlur(_GalleryBlur):
         if step_alpha > 0 and step_alpha * steps < 255:
             from core.pixel_buffer import qimage_argb_view
             arr = qimage_argb_view(out, writable=True)[:, :w, :]
-            arr[...] = np.clip(arr.astype(np.float32) * (255.0 / (step_alpha * steps)), 0, 255).astype(np.uint8)
+            arr[...] = numpy.clip(arr.astype(numpy.float32) * (255.0 / (step_alpha * steps)), 0, 255).astype(numpy.uint8)
         return out
 
 
@@ -144,9 +144,9 @@ class PathBlur(_StepBlur):
     params = (_BLUR, _ANGLE)
 
     def _step(self, painter, i, steps, r, p):
-        theta = np.radians(p["angle"])
+        theta = numpy.radians(p["angle"])
         offset = (i - steps / 2) * (r / steps)
-        painter.translate(np.cos(theta) * offset, np.sin(theta) * offset)
+        painter.translate(numpy.cos(theta) * offset, numpy.sin(theta) * offset)
 
     def _paint_geometry(self, p, dialog, w, focus, trans, params, zoom):
         p.translate(dialog.cx, dialog.cy)

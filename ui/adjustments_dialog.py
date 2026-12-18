@@ -62,11 +62,11 @@ def apply_brightness_contrast(src: QImage, brightness: int, contrast: int) -> QI
     bo  = brightness * 2.55                # [-100,100] → [-255,255]
 
     try:
-        import numpy as np
+        import numpy
         img = img.copy() # force detach
         arr = _in_place_arr(img)
-        rgb = arr[:, :, :3].astype(np.float32)
-        rgb = np.clip((rgb - 128.0) * cf + 128.0 + bo, 0, 255).astype(np.uint8)
+        rgb = arr[:, :, :3].astype(numpy.float32)
+        rgb = numpy.clip((rgb - 128.0) * cf + 128.0 + bo, 0, 255).astype(numpy.uint8)
         arr[:, :, :3] = rgb
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
@@ -86,54 +86,54 @@ def apply_hue_saturation(src: QImage, hue: int, saturation: int, lightness: int)
     img = _to_argb32(src)
 
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
 
         # BGRA layout: R=2, G=1, B=0
-        B0 = arr[:, :, 0].astype(np.float32) / 255.0
-        G0 = arr[:, :, 1].astype(np.float32) / 255.0
-        R0 = arr[:, :, 2].astype(np.float32) / 255.0
+        B0 = arr[:, :, 0].astype(numpy.float32) / 255.0
+        G0 = arr[:, :, 1].astype(numpy.float32) / 255.0
+        R0 = arr[:, :, 2].astype(numpy.float32) / 255.0
 
-        Cmax  = np.maximum(R0, np.maximum(G0, B0))
-        Cmin  = np.minimum(R0, np.minimum(G0, B0))
+        Cmax  = numpy.maximum(R0, numpy.maximum(G0, B0))
+        Cmin  = numpy.minimum(R0, numpy.minimum(G0, B0))
         delta = Cmax - Cmin
 
         L     = (Cmax + Cmin) * 0.5
-        denom = np.where(np.abs(2.0 * L - 1.0) < 0.9999,
-                         1.0 - np.abs(2.0 * L - 1.0), 1e-9)
-        S     = np.where(delta < 1e-9, 0.0, np.clip(delta / denom, 0.0, 1.0))
+        denom = numpy.where(numpy.abs(2.0 * L - 1.0) < 0.9999,
+                         1.0 - numpy.abs(2.0 * L - 1.0), 1e-9)
+        S     = numpy.where(delta < 1e-9, 0.0, numpy.clip(delta / denom, 0.0, 1.0))
 
-        H    = np.zeros_like(R0)
+        H    = numpy.zeros_like(R0)
         mask = delta > 1e-9
         d    = delta[mask]
-        Hm   = np.where(
+        Hm   = numpy.where(
             Cmax[mask] == R0[mask], ((G0[mask] - B0[mask]) / d) % 6.0,
-            np.where(Cmax[mask] == G0[mask],
+            numpy.where(Cmax[mask] == G0[mask],
                      (B0[mask] - R0[mask]) / d + 2.0,
                      (R0[mask] - G0[mask]) / d + 4.0))
         H[mask] = Hm / 6.0
 
         H = (H + hue / 360.0) % 1.0
-        S = np.clip(S + saturation / 100.0, 0.0, 1.0)
-        L = np.clip(L + lightness  / 100.0, 0.0, 1.0)
+        S = numpy.clip(S + saturation / 100.0, 0.0, 1.0)
+        L = numpy.clip(L + lightness  / 100.0, 0.0, 1.0)
 
-        C  = (1.0 - np.abs(2.0 * L - 1.0)) * S
+        C  = (1.0 - numpy.abs(2.0 * L - 1.0)) * S
         H6 = H * 6.0
-        X  = C * (1.0 - np.abs(H6 % 2.0 - 1.0))
+        X  = C * (1.0 - numpy.abs(H6 % 2.0 - 1.0))
         mv = L - C * 0.5
-        Z  = np.zeros_like(H)
+        Z  = numpy.zeros_like(H)
 
-        R2 = np.zeros_like(H);  G2 = np.zeros_like(H);  B2 = np.zeros_like(H)
+        R2 = numpy.zeros_like(H);  G2 = numpy.zeros_like(H);  B2 = numpy.zeros_like(H)
         for i, (rv, gv, bv) in enumerate(
                 [(C, X, Z), (X, C, Z), (Z, C, X),
                  (Z, X, C), (X, Z, C), (C, Z, X)]):
             mi = (H6 >= i) & (H6 < i + 1)
             R2[mi] = rv[mi];  G2[mi] = gv[mi];  B2[mi] = bv[mi]
 
-        arr[:, :, 2] = np.clip((R2 + mv) * 255, 0, 255).astype(np.uint8)
-        arr[:, :, 1] = np.clip((G2 + mv) * 255, 0, 255).astype(np.uint8)
-        arr[:, :, 0] = np.clip((B2 + mv) * 255, 0, 255).astype(np.uint8)
+        arr[:, :, 2] = numpy.clip((R2 + mv) * 255, 0, 255).astype(numpy.uint8)
+        arr[:, :, 1] = numpy.clip((G2 + mv) * 255, 0, 255).astype(numpy.uint8)
+        arr[:, :, 0] = numpy.clip((B2 + mv) * 255, 0, 255).astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
     except ImportError:

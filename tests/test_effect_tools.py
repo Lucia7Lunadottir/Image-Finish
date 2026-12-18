@@ -6,7 +6,7 @@ duplication was found to remove, so this audit's contribution is
 characterization tests for the six brush effects plus the shared
 lock_pixels/lock_alpha guards in BrushEffectTool._apply.
 """
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QColor, QPainter
 
@@ -42,7 +42,7 @@ def test_blur_softens_a_sharp_edge():
     # right at the seam, contrast between neighboring pixels must drop
     def row_variance(img, y):
         vals = [QColor(img.pixel(x, y)).red() for x in range(35, 66)]
-        return np.var(vals)
+        return numpy.var(vals)
 
     assert row_variance(layer.image, 50) < row_variance(before, 50)
     # far from the brush, nothing should have changed

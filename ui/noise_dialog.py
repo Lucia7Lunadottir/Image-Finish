@@ -1,5 +1,5 @@
 """Filter > Noise gallery (see ui/filter_gallery.py)."""
-import numpy as np
+import numpy
 
 from tools.tool_utils import fast_box_blur_np
 from ui.filter_gallery import Check, Choice, FilterGalleryDialog, FilterMode, Slider
@@ -17,10 +17,10 @@ class AddNoise(FilterMode):
         amt = p["amount"] / 100.0
         shape = (h, w, 1) if p["mono"] else (h, w, 3)
         if p["distribution"] == 1:
-            noise = np.random.normal(0, amt * 127, shape)
+            noise = numpy.random.normal(0, amt * 127, shape)
         else:
-            noise = np.random.uniform(-amt * 255, amt * 255, shape)
-        res[..., :3] = np.clip(src[..., :3].astype(np.float32) + noise, 0, 255).astype(np.uint8)
+            noise = numpy.random.uniform(-amt * 255, amt * 255, shape)
+        res[..., :3] = numpy.clip(src[..., :3].astype(numpy.float32) + noise, 0, 255).astype(numpy.uint8)
         return res
 
 
@@ -54,9 +54,9 @@ class Median(FilterMode):
             current = median_filter(current, size=(3, 3, 1), mode='nearest')
         thresh = self._threshold(p)
         if thresh > 0:
-            diff = np.abs(src[..., :3].astype(np.int16) - current.astype(np.int16))
-            mask = np.max(diff, axis=-1, keepdims=True) > thresh
-            res[..., :3] = np.where(mask, current, src[..., :3])
+            diff = numpy.abs(src[..., :3].astype(numpy.int16) - current.astype(numpy.int16))
+            mask = numpy.max(diff, axis=-1, keepdims=True) > thresh
+            res[..., :3] = numpy.where(mask, current, src[..., :3])
         else:
             res[..., :3] = current
         return res
@@ -86,18 +86,18 @@ class ReduceNoise(FilterMode):
         blurred = fast_box_blur_np(src, st * 2)
         if cn > 0:
             luma = src[..., :3].mean(axis=-1, keepdims=True)
-            chroma = src[..., :3].astype(np.float32) - luma
-            chroma_arr = np.clip(chroma + 128, 0, 255).astype(np.uint8)
-            chroma_arr = np.concatenate([chroma_arr, np.zeros((h, w, 1), dtype=np.uint8)], axis=-1)
-            chroma_blurred = fast_box_blur_np(chroma_arr, st * 3)[..., :3].astype(np.float32) - 128
+            chroma = src[..., :3].astype(numpy.float32) - luma
+            chroma_arr = numpy.clip(chroma + 128, 0, 255).astype(numpy.uint8)
+            chroma_arr = numpy.concatenate([chroma_arr, numpy.zeros((h, w, 1), dtype=numpy.uint8)], axis=-1)
+            chroma_blurred = fast_box_blur_np(chroma_arr, st * 3)[..., :3].astype(numpy.float32) - 128
             chroma = chroma * (1 - cn) + chroma_blurred * cn
-            base = np.clip(luma + chroma, 0, 255).astype(np.uint8)
+            base = numpy.clip(luma + chroma, 0, 255).astype(numpy.uint8)
         else:
             base = src[..., :3].copy()
-        diff = np.abs(base.astype(np.float32) - blurred[..., :3].astype(np.float32)).mean(axis=-1, keepdims=True)
-        weight = np.clip(1.0 - (diff / (5 + pr * 45)), 0.0, 1.0)
-        final = base.astype(np.float32) * (1 - weight) + blurred[..., :3].astype(np.float32) * weight
-        res[..., :3] = final.astype(np.uint8)
+        diff = numpy.abs(base.astype(numpy.float32) - blurred[..., :3].astype(numpy.float32)).mean(axis=-1, keepdims=True)
+        weight = numpy.clip(1.0 - (diff / (5 + pr * 45)), 0.0, 1.0)
+        final = base.astype(numpy.float32) * (1 - weight) + blurred[..., :3].astype(numpy.float32) * weight
+        res[..., :3] = final.astype(numpy.uint8)
         return res
 
 

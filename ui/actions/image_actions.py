@@ -139,7 +139,7 @@ class ImageActionsMixin:
             return
             
         from PyQt6.QtWidgets import QMessageBox, QColorDialog
-        import numpy as np
+        import numpy
         import ctypes
         
         duo_color = None
@@ -177,41 +177,41 @@ class ImageActionsMixin:
                 
             ptr = img.bits()
             buf = (ctypes.c_uint8 * img.sizeInBytes()).from_address(int(ptr))
-            arr = np.ndarray((h, img.bytesPerLine() // 4, 4), dtype=np.uint8, buffer=buf)[:, :w]
+            arr = numpy.ndarray((h, img.bytesPerLine() // 4, 4), dtype=numpy.uint8, buffer=buf)[:, :w]
             
-            B = arr[..., 0].astype(np.float32)
-            G = arr[..., 1].astype(np.float32)
-            R = arr[..., 2].astype(np.float32)
+            B = arr[..., 0].astype(numpy.float32)
+            G = arr[..., 1].astype(numpy.float32)
+            R = arr[..., 2].astype(numpy.float32)
             
             if new_mode in ("Grayscale", "Bitmap", "Duotone"):
                 gray = 0.299 * R + 0.587 * G + 0.114 * B
                 
                 if new_mode == "Bitmap":
-                    gray = np.where(gray >= 128, 255.0, 0.0)
-                    arr[..., 0] = gray.astype(np.uint8)
-                    arr[..., 1] = gray.astype(np.uint8)
-                    arr[..., 2] = gray.astype(np.uint8)
+                    gray = numpy.where(gray >= 128, 255.0, 0.0)
+                    arr[..., 0] = gray.astype(numpy.uint8)
+                    arr[..., 1] = gray.astype(numpy.uint8)
+                    arr[..., 2] = gray.astype(numpy.uint8)
                 elif new_mode == "Grayscale":
-                    arr[..., 0] = gray.astype(np.uint8)
-                    arr[..., 1] = gray.astype(np.uint8)
-                    arr[..., 2] = gray.astype(np.uint8)
+                    arr[..., 0] = gray.astype(numpy.uint8)
+                    arr[..., 1] = gray.astype(numpy.uint8)
+                    arr[..., 2] = gray.astype(numpy.uint8)
                 elif new_mode == "Duotone" and duo_color:
                     dr, dg, db = duo_color.red(), duo_color.green(), duo_color.blue()
                     t = gray / 255.0
-                    arr[..., 2] = np.clip(dr * (1 - t) + 255 * t, 0, 255).astype(np.uint8)
-                    arr[..., 1] = np.clip(dg * (1 - t) + 255 * t, 0, 255).astype(np.uint8)
-                    arr[..., 0] = np.clip(db * (1 - t) + 255 * t, 0, 255).astype(np.uint8)
+                    arr[..., 2] = numpy.clip(dr * (1 - t) + 255 * t, 0, 255).astype(numpy.uint8)
+                    arr[..., 1] = numpy.clip(dg * (1 - t) + 255 * t, 0, 255).astype(numpy.uint8)
+                    arr[..., 0] = numpy.clip(db * (1 - t) + 255 * t, 0, 255).astype(numpy.uint8)
                     
             elif new_mode == "CMYK":
                 C = 1.0 - R / 255.0
                 M = 1.0 - G / 255.0
                 Y_ = 1.0 - B / 255.0
-                K = np.minimum(C, np.minimum(M, Y_))
+                K = numpy.minimum(C, numpy.minimum(M, Y_))
                 
                 inv_K = 1.0 - K
-                arr[..., 2] = np.clip((1.0 - C) * inv_K * 255, 0, 255).astype(np.uint8)
-                arr[..., 1] = np.clip((1.0 - M) * inv_K * 255, 0, 255).astype(np.uint8)
-                arr[..., 0] = np.clip((1.0 - Y_) * inv_K * 255, 0, 255).astype(np.uint8)
+                arr[..., 2] = numpy.clip((1.0 - C) * inv_K * 255, 0, 255).astype(numpy.uint8)
+                arr[..., 1] = numpy.clip((1.0 - M) * inv_K * 255, 0, 255).astype(numpy.uint8)
+                arr[..., 0] = numpy.clip((1.0 - Y_) * inv_K * 255, 0, 255).astype(numpy.uint8)
                 
             layer.image = img
             

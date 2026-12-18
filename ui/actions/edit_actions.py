@@ -222,8 +222,8 @@ class EditActionsMixin:
             self._canvas_refresh()
             
     def _apply_np_mask(self, mask, desc: str, offset: QPoint):
-        import numpy as np
-        if not np.any(mask):
+        import numpy
+        if not numpy.any(mask):
             return
         from core.pixel_buffer import mask_to_path
         self._push_history(desc)
@@ -239,7 +239,7 @@ class EditActionsMixin:
     def _select_subject(self):
         layer = self._document and self._document.get_active_layer()
         if not layer or layer.image.isNull(): return
-        import numpy as np
+        import numpy
         arr = self._layer_pixels(layer)
         h, w = arr.shape[:2]
 
@@ -248,60 +248,60 @@ class EditActionsMixin:
         bottom = arr[h-max(1, h//20):h, :, :3].reshape(-1, 3)
         left = arr[:, 0:max(1, w//20), :3].reshape(-1, 3)
         right = arr[:, w-max(1, w//20):w, :3].reshape(-1, 3)
-        border_pixels = np.vstack((top, bottom, left, right))
-        bg_color = np.median(border_pixels, axis=0)
+        border_pixels = numpy.vstack((top, bottom, left, right))
+        bg_color = numpy.median(border_pixels, axis=0)
 
-        Y, X = np.ogrid[:h, :w]
-        dist_from_center = np.sqrt((X - w/2)**2 + (Y - h/2)**2)
+        Y, X = numpy.ogrid[:h, :w]
+        dist_from_center = numpy.sqrt((X - w/2)**2 + (Y - h/2)**2)
         max_dist = math.hypot(w/2, h/2)
         dist_norm = dist_from_center / max(1.0, max_dist)
 
-        diff = np.abs(arr[..., :3].astype(np.float32) - bg_color).sum(axis=-1)
+        diff = numpy.abs(arr[..., :3].astype(numpy.float32) - bg_color).sum(axis=-1)
         score = diff * (1.0 - dist_norm * 0.5)
 
-        threshold = np.mean(score) + 0.5 * np.std(score)
+        threshold = numpy.mean(score) + 0.5 * numpy.std(score)
         mask = (score > threshold) & (arr[..., 3] > 0)
         self._apply_np_mask(mask, tr("history.select_subject"), layer.offset)
 
     def _select_sky(self):
         layer = self._document and self._document.get_active_layer()
         if not layer or layer.image.isNull(): return
-        import numpy as np
+        import numpy
         arr = self._layer_pixels(layer)
         h, w = arr.shape[:2]
 
-        B, G, R, A = arr[..., 0].astype(np.float32), arr[..., 1].astype(np.float32), arr[..., 2].astype(np.float32), arr[..., 3]
+        B, G, R, A = arr[..., 0].astype(numpy.float32), arr[..., 1].astype(numpy.float32), arr[..., 2].astype(numpy.float32), arr[..., 3]
 
         # Heuristic: sky is at the top, blue or bright (clouds)
-        blueness = B - np.maximum(R, G)
+        blueness = B - numpy.maximum(R, G)
         brightness = (R + G + B) / 3.0
-        sky_score = np.maximum(blueness * 2, brightness - 130)
+        sky_score = numpy.maximum(blueness * 2, brightness - 130)
 
-        Y, X = np.ogrid[:h, :w]
-        y_falloff = np.clip(1.0 - (Y / float(h)) * 1.5, 0.0, 1.0)
+        Y, X = numpy.ogrid[:h, :w]
+        y_falloff = numpy.clip(1.0 - (Y / float(h)) * 1.5, 0.0, 1.0)
         final_score = sky_score * y_falloff
 
-        threshold = np.mean(final_score) + np.std(final_score)
+        threshold = numpy.mean(final_score) + numpy.std(final_score)
         mask = (final_score > max(10, threshold)) & (A > 0)
         self._apply_np_mask(mask, tr("history.select_sky"), layer.offset)
 
     def _focus_area(self):
         layer = self._document and self._document.get_active_layer()
         if not layer or layer.image.isNull(): return
-        import numpy as np
+        import numpy
         arr = self._layer_pixels(layer)
         h, w = arr.shape[:2]
 
         gray = 0.299 * arr[..., 2] + 0.587 * arr[..., 1] + 0.114 * arr[..., 0]
-        dy, dx = np.gradient(gray)
-        edges = np.hypot(dx, dy)
+        dy, dx = numpy.gradient(gray)
+        edges = numpy.hypot(dx, dy)
         
-        edges_3d = edges[..., np.newaxis].astype(np.float32)
+        edges_3d = edges[..., numpy.newaxis].astype(numpy.float32)
         from tools.effect_tools import _box_blur_np
         radius = max(1, min(w, h) // 50)
         blurred_edges = _box_blur_np(edges_3d, radius)[..., 0]
         
-        threshold = np.mean(blurred_edges) + 1.0 * np.std(blurred_edges)
+        threshold = numpy.mean(blurred_edges) + 1.0 * numpy.std(blurred_edges)
         mask = (blurred_edges > threshold) & (arr[..., 3] > 0)
         self._apply_np_mask(mask, tr("history.focus_area"), layer.offset)
 
@@ -340,7 +340,7 @@ class EditActionsMixin:
         from PyQt6.QtWidgets import QInputDialog
         from PyQt6.QtGui import QPainterPathStroker, QPainter
         from PyQt6.QtCore import Qt
-        import numpy as np
+        import numpy
         
         val, ok = QInputDialog.getInt(self, tr(f"menu.modify.{mode}").replace("…", ""), tr("opts.radius"), 10, 1, 200, 1)
         if not ok: return
@@ -382,7 +382,7 @@ class EditActionsMixin:
             from core.pixel_buffer import path_mask
             arr = path_mask(path, w, h, br.topLeft())
             
-            arr_3d = arr[..., np.newaxis]
+            arr_3d = arr[..., numpy.newaxis]
             from tools.effect_tools import _box_blur_np
             blurred_3d = _box_blur_np(_box_blur_np(_box_blur_np(arr_3d, val), val), val)
             blurred = blurred_3d[..., 0]
@@ -399,7 +399,7 @@ class EditActionsMixin:
                 qm_img = self._document.quick_mask_layer.image
                 p = QPainter(qm_img)
                 from core.pixel_buffer import gray_mask_image
-                blur_qimg = gray_mask_image(blurred.astype(np.float32) / 255.0)
+                blur_qimg = gray_mask_image(blurred.astype(numpy.float32) / 255.0)
                 p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
                 p.drawImage(br.topLeft(), blur_qimg)
                 p.end()
@@ -569,7 +569,7 @@ class EditActionsMixin:
     @require_document
     def _define_brush(self):
         from PyQt6.QtWidgets import QInputDialog
-        import numpy as np
+        import numpy
         from PyQt6.QtGui import QImage, QPainter
         img = self._get_define_image()
         name, ok = QInputDialog.getText(self, tr("dlg.define_brush_title"), tr("dlg.define_name"))
@@ -590,7 +590,7 @@ class EditActionsMixin:
         brush_img = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
         brush_img.fill(0)
         b_arr = qimage_argb_view(brush_img, writable=True)[:, :side, :]
-        b_arr[..., 3] = ((255 - luma) * orig_alpha).astype(np.uint8)
+        b_arr[..., 3] = ((255 - luma) * orig_alpha).astype(numpy.uint8)
         from ui.brush_widgets import tip_library
         self._on_opt_changed("brush_mask", tip_library().add_image(name, brush_img))
 

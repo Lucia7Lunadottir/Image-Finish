@@ -1,5 +1,5 @@
 """Filter > Other gallery (see ui/filter_gallery.py)."""
-import numpy as np
+import numpy
 
 from tools.tool_utils import fast_box_blur_np
 from ui.filter_gallery import Choice, FilterGalleryDialog, FilterMode, Kernel3, Slider, Spin
@@ -12,25 +12,25 @@ class HighPass(FilterMode):
     def apply(self, src, p, ctx):
         res = src.copy()
         blurred = fast_box_blur_np(src, p["radius"])
-        out = src[..., :3].astype(np.float32) - blurred[..., :3].astype(np.float32) + 128.0
-        res[..., :3] = np.clip(out, 0, 255).astype(np.uint8)
+        out = src[..., :3].astype(numpy.float32) - blurred[..., :3].astype(numpy.float32) + 128.0
+        res[..., :3] = numpy.clip(out, 0, 255).astype(numpy.uint8)
         return res
 
 
 class Minimum(FilterMode):
     key, title_key = "minimum", "menu.other.minimum"
     params = (Slider("radius", "other.radius", 1, 100, 1, spatial=True),)
-    op = staticmethod(np.minimum)
+    op = staticmethod(numpy.minimum)
 
     def apply(self, src, p, ctx):
         res = src.copy()
         h, w = src.shape[:2]
         r, op = p["radius"], self.op
-        padded_x = np.pad(src[..., :3], ((0, 0), (r, r), (0, 0)), mode='edge')
+        padded_x = numpy.pad(src[..., :3], ((0, 0), (r, r), (0, 0)), mode='edge')
         tmp = padded_x[:, r:w + r, :]
         for i in range(-r, r + 1):
             tmp = op(tmp, padded_x[:, r + i: w + r + i, :]) if i != -r else padded_x[:, r + i: w + r + i, :]
-        padded_y = np.pad(tmp, ((r, r), (0, 0), (0, 0)), mode='edge')
+        padded_y = numpy.pad(tmp, ((r, r), (0, 0), (0, 0)), mode='edge')
         out = padded_y[r:h + r, :, :]
         for i in range(-r, r + 1):
             out = op(out, padded_y[r + i: h + r + i, :, :]) if i != -r else padded_y[r + i: h + r + i, :, :]
@@ -40,7 +40,7 @@ class Minimum(FilterMode):
 
 class Maximum(Minimum):
     key, title_key = "maximum", "menu.other.maximum"
-    op = staticmethod(np.maximum)
+    op = staticmethod(numpy.maximum)
 
 
 class Offset(FilterMode):
@@ -53,11 +53,11 @@ class Offset(FilterMode):
         h, w = src.shape[:2]
         dx, dy = p["dx"], p["dy"]
         if p["edge"] == 0:
-            return np.roll(np.roll(src, dy, axis=0), dx, axis=1)
+            return numpy.roll(numpy.roll(src, dy, axis=0), dx, axis=1)
         if p["edge"] == 1:
-            Y, X = np.ogrid[:h, :w]
-            return src[np.clip(Y - dy, 0, h - 1), np.clip(X - dx, 0, w - 1)]
-        res = np.zeros_like(src)
+            Y, X = numpy.ogrid[:h, :w]
+            return src[numpy.clip(Y - dy, 0, h - 1), numpy.clip(X - dx, 0, w - 1)]
+        res = numpy.zeros_like(src)
         y1s, y2s = max(0, -dy), min(h, h - dy)
         x1s, x2s = max(0, -dx), min(w, w - dx)
         y1d, y2d = max(0, dy), min(h, h + dy)
@@ -76,14 +76,14 @@ class Custom(FilterMode):
     def apply(self, src, p, ctx):
         res = src.copy()
         h, w = src.shape[:2]
-        kernel = np.array(p["kernel"], dtype=np.float32).reshape(3, 3)
-        padded = np.pad(src[..., :3].astype(np.float32), ((1, 1), (1, 1), (0, 0)), mode='edge')
-        out = np.zeros((h, w, 3), dtype=np.float32)
+        kernel = numpy.array(p["kernel"], dtype=numpy.float32).reshape(3, 3)
+        padded = numpy.pad(src[..., :3].astype(numpy.float32), ((1, 1), (1, 1), (0, 0)), mode='edge')
+        out = numpy.zeros((h, w, 3), dtype=numpy.float32)
         for dy in range(3):
             for dx in range(3):
                 if kernel[dy, dx] != 0:
                     out += padded[dy:h + dy, dx:w + dx] * kernel[dy, dx]
-        res[..., :3] = np.clip(out / p["scale"] + p["offset"], 0, 255).astype(np.uint8)
+        res[..., :3] = numpy.clip(out / p["scale"] + p["offset"], 0, 255).astype(numpy.uint8)
         return res
 
 

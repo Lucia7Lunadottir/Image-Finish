@@ -1,6 +1,6 @@
 import os
 import math
-import numpy as np
+import numpy
 from PyQt6.QtGui import QImage, QPainter, QPainterPath, QColor, QBrush, QPixmap, QTransform
 from PyQt6.QtCore import QPoint, QRectF, Qt
 
@@ -11,13 +11,13 @@ def _box_blur_gray(ch: "np.ndarray", r: int) -> "np.ndarray":
     h, w = ch.shape
     r = max(1, min(r, min(h, w) // 2 - 1))
     k = 2 * r + 1
-    p = np.pad(ch, ((0, 0), (r, r)), mode="edge")
-    s = np.zeros((h, p.shape[1] + 1), dtype=np.float32)
-    np.cumsum(p, axis=1, dtype=np.float32, out=s[:, 1:])
+    p = numpy.pad(ch, ((0, 0), (r, r)), mode="edge")
+    s = numpy.zeros((h, p.shape[1] + 1), dtype=numpy.float32)
+    numpy.cumsum(p, axis=1, dtype=numpy.float32, out=s[:, 1:])
     ch = (s[:, k:] - s[:, :-k]) / k
-    p = np.pad(ch, ((r, r), (0, 0)), mode="edge")
-    s = np.zeros((p.shape[0] + 1, w), dtype=np.float32)
-    np.cumsum(p, axis=0, dtype=np.float32, out=s[1:, :])
+    p = numpy.pad(ch, ((r, r), (0, 0)), mode="edge")
+    s = numpy.zeros((p.shape[0] + 1, w), dtype=numpy.float32)
+    numpy.cumsum(p, axis=0, dtype=numpy.float32, out=s[1:, :])
     return (s[k:, :] - s[:-k, :]) / k
 
 
@@ -34,12 +34,12 @@ def _blur_mask(mask_u8: "np.ndarray", r: int) -> "np.ndarray":
         rr = max(1, round(r / scale))
     else:
         small, rr, scale = mask_u8, r, 1
-    f = small.astype(np.float32)
+    f = small.astype(numpy.float32)
     for _ in range(3):
         f = _box_blur_gray(f, rr)
-    out = np.clip(f, 0, 255).astype(np.uint8)
+    out = numpy.clip(f, 0, 255).astype(numpy.uint8)
     if scale > 1:
-        out = np.ascontiguousarray(out)
+        out = numpy.ascontiguousarray(out)
         qi = QImage(out.data, out.shape[1], out.shape[0], out.shape[1],
                     QImage.Format.Format_Grayscale8)
         qi = qi.scaled(w, h,
@@ -47,11 +47,11 @@ def _blur_mask(mask_u8: "np.ndarray", r: int) -> "np.ndarray":
                        Qt.TransformationMode.SmoothTransformation)
         ptr = qi.constBits()
         ptr.setsize(qi.sizeInBytes())
-        full = np.frombuffer(ptr, dtype=np.uint8).reshape(h, qi.bytesPerLine())
+        full = numpy.frombuffer(ptr, dtype=numpy.uint8).reshape(h, qi.bytesPerLine())
         out = full[:, :w].copy()
     return out
 
-from core.blend_modes import composition_mode as _get_comp_mode  # noqa: E402
+from core.blend_modes import composition_mode  # noqa: E402
 
 # Style parameters measured in pixels — what has to be multiplied when the
 # styles are rendered at another resolution than the document's (zoomed
@@ -87,19 +87,19 @@ def stroke_coverage(alpha: "np.ndarray", size: float, position: str = "outside")
     an outside stroke also fills under the layer's soft edge pixels, never
     under its opaque inside (so it shows the outline only, even at 0% Fill)."""
     from scipy import ndimage
-    a = alpha.astype(np.float32) / 255.0
+    a = alpha.astype(numpy.float32) / 255.0
     inside = alpha >= 128
     d_out = ndimage.distance_transform_edt(~inside)        # outside pixels: to the shape
     d_in = ndimage.distance_transform_edt(inside)          # inside pixels: to the outside
     if position == "inside":
-        cov = np.clip(size + 0.5 - d_in, 0.0, 1.0) * a
+        cov = numpy.clip(size + 0.5 - d_in, 0.0, 1.0) * a
     elif position == "center":
         half = size / 2.0
-        cov = (np.clip(half + 0.5 - d_out, 0.0, 1.0) * (1.0 - a)
-               + np.clip(half + 0.5 - d_in, 0.0, 1.0) * a)
+        cov = (numpy.clip(half + 0.5 - d_out, 0.0, 1.0) * (1.0 - a)
+               + numpy.clip(half + 0.5 - d_in, 0.0, 1.0) * a)
     else:
-        cov = np.clip(size + 0.5 - d_out, 0.0, 1.0) * (1.0 - a)
-    return np.clip(cov * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        cov = numpy.clip(size + 0.5 - d_out, 0.0, 1.0) * (1.0 - a)
+    return numpy.clip(cov * 255.0 + 0.5, 0, 255).astype(numpy.uint8)
 
 
 def fill_opacity(styles: dict | None) -> float:
@@ -144,7 +144,7 @@ def _blend_overlay(img: QImage, brush: QBrush, blend_mode: str, opacity: float,
     view[..., 3] = 255                       # opaque: straight == premultiplied
     opaque = straight.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     p = QPainter(opaque)
-    p.setCompositionMode(_get_comp_mode(blend_mode))
+    p.setCompositionMode(composition_mode(blend_mode))
     p.setOpacity(max(0.0, min(1.0, opacity / 100.0)))
     if area is None:
         p.fillRect(opaque.rect(), brush)
@@ -217,7 +217,7 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
     alpha_np = arr[..., 3]
     
     def get_blurred_alpha(blur_r, dx=0, dy=0):
-        mask = np.zeros((out_h, out_w), dtype=np.uint8)
+        mask = numpy.zeros((out_h, out_w), dtype=numpy.uint8)
         sy1, sy2 = pad + dy, pad + dy + h
         sx1, sx2 = pad + dx, pad + dx + w
         my1, my2 = max(0, sy1), min(out_h, sy2)
@@ -231,16 +231,16 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
         return mask
         
     def render_effect_layer(mask, color, opacity, mode):
-        if not np.any(mask): return
+        if not numpy.any(mask): return
         eff = QImage(out_w, out_h, QImage.Format.Format_ARGB32_Premultiplied)
         eff.fill(0)
         e_arr = qimage_argb_view(eff, writable=True)[:, :out_w]
-        c_np = np.array([color.blue(), color.green(), color.red()], dtype=np.float32)
-        alpha_f = (mask.astype(np.float32) / 255.0) * (opacity / 100.0)
-        e_arr[..., 0] = (c_np[0] * alpha_f).astype(np.uint8)
-        e_arr[..., 1] = (c_np[1] * alpha_f).astype(np.uint8)
-        e_arr[..., 2] = (c_np[2] * alpha_f).astype(np.uint8)
-        e_arr[..., 3] = (alpha_f * 255).astype(np.uint8)
+        c_np = numpy.array([color.blue(), color.green(), color.red()], dtype=numpy.float32)
+        alpha_f = (mask.astype(numpy.float32) / 255.0) * (opacity / 100.0)
+        e_arr[..., 0] = (c_np[0] * alpha_f).astype(numpy.uint8)
+        e_arr[..., 1] = (c_np[1] * alpha_f).astype(numpy.uint8)
+        e_arr[..., 2] = (c_np[2] * alpha_f).astype(numpy.uint8)
+        e_arr[..., 3] = (alpha_f * 255).astype(numpy.uint8)
         painter.setCompositionMode(mode)
         painter.drawImage(0, 0, eff)
 
@@ -250,12 +250,12 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
         angle = math.radians(ds.get("angle", 90))
         dx, dy = int(dist * math.cos(angle)), int(-dist * math.sin(angle))
         mask = get_blurred_alpha(ds.get("size", 5), dx, dy)
-        render_effect_layer(mask, ds.get("color", QColor(0,0,0)), ds.get("opacity", 75), _get_comp_mode(ds.get("blend_mode", "Multiply")))
+        render_effect_layer(mask, ds.get("color", QColor(0,0,0)), ds.get("opacity", 75), composition_mode(ds.get("blend_mode", "Multiply")))
 
     og = styles.get("outer_glow")
     if og and og.get("enabled"):
         mask = get_blurred_alpha(og.get("size", 5), 0, 0)
-        render_effect_layer(mask, og.get("color", QColor(255,255,150)), og.get("opacity", 75), _get_comp_mode(og.get("blend_mode", "Screen")))
+        render_effect_layer(mask, og.get("color", QColor(255,255,150)), og.get("opacity", 75), composition_mode(og.get("blend_mode", "Screen")))
         
     st = styles.get("stroke")
     stroke_mask = None
@@ -265,7 +265,7 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
 
     def render_stroke():
         render_effect_layer(stroke_mask, st.get("color", QColor(0, 0, 0)), st.get("opacity", 100),
-                            _get_comp_mode(st.get("blend_mode", "SourceOver")))
+                            composition_mode(st.get("blend_mode", "SourceOver")))
 
     # An outside stroke lies under the layer's pixels; inside / centre ones
     # cover their edge, so they're drawn after them.
@@ -287,30 +287,30 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
         dist, angle = ins.get("distance", 5), math.radians(ins.get("angle", 90))
         dx, dy = int(dist * math.cos(angle)), int(-dist * math.sin(angle))
         orig_mask = get_blurred_alpha(0, 0, 0)
-        mask = (255 - get_blurred_alpha(ins.get("size", 5), dx, dy)).astype(np.float32)
-        mask = (mask * (orig_mask.astype(np.float32) / 255.0)).astype(np.uint8)
-        render_effect_layer(mask, ins.get("color", QColor(0,0,0)), ins.get("opacity", 75), _get_comp_mode(ins.get("blend_mode", "Multiply")))
+        mask = (255 - get_blurred_alpha(ins.get("size", 5), dx, dy)).astype(numpy.float32)
+        mask = (mask * (orig_mask.astype(numpy.float32) / 255.0)).astype(numpy.uint8)
+        render_effect_layer(mask, ins.get("color", QColor(0,0,0)), ins.get("opacity", 75), composition_mode(ins.get("blend_mode", "Multiply")))
 
     ig = styles.get("inner_glow")
     if ig and ig.get("enabled"):
         orig_mask = get_blurred_alpha(0, 0, 0)
-        shifted = get_blurred_alpha(ig.get("size", 5), 0, 0).astype(np.float32)
-        mask = (255.0 - shifted) * (orig_mask.astype(np.float32) / 255.0)
-        mask = np.clip(mask, 0, 255).astype(np.uint8)
-        render_effect_layer(mask, ig.get("color", QColor(255,255,150)), ig.get("opacity", 75), _get_comp_mode(ig.get("blend_mode", "Screen")))
+        shifted = get_blurred_alpha(ig.get("size", 5), 0, 0).astype(numpy.float32)
+        mask = (255.0 - shifted) * (orig_mask.astype(numpy.float32) / 255.0)
+        mask = numpy.clip(mask, 0, 255).astype(numpy.uint8)
+        render_effect_layer(mask, ig.get("color", QColor(255,255,150)), ig.get("opacity", 75), composition_mode(ig.get("blend_mode", "Screen")))
 
     sat = styles.get("satin")
     if sat and sat.get("enabled"):
         dist, angle = sat.get("distance", 11), math.radians(sat.get("angle", 90))
         dx, dy = int(dist * math.cos(angle)), int(-dist * math.sin(angle))
         orig_mask = get_blurred_alpha(0, 0, 0)
-        mask1 = get_blurred_alpha(0, dx, dy).astype(np.float32)
-        mask2 = get_blurred_alpha(0, -dx, -dy).astype(np.float32)
-        satin_mask = (255.0 - np.abs(mask1 - mask2)) * (orig_mask.astype(np.float32) / 255.0)
+        mask1 = get_blurred_alpha(0, dx, dy).astype(numpy.float32)
+        mask2 = get_blurred_alpha(0, -dx, -dy).astype(numpy.float32)
+        satin_mask = (255.0 - numpy.abs(mask1 - mask2)) * (orig_mask.astype(numpy.float32) / 255.0)
         blur_size = int(sat.get("size", 14))
         if blur_size > 0:
-            satin_mask = _blur_mask(np.clip(satin_mask, 0, 255).astype(np.uint8), blur_size).astype(np.float32)
-        render_effect_layer(np.clip(satin_mask, 0, 255).astype(np.uint8), sat.get("color", QColor(0,0,0)), sat.get("opacity", 50), _get_comp_mode(sat.get("blend_mode", "Multiply")))
+            satin_mask = _blur_mask(numpy.clip(satin_mask, 0, 255).astype(numpy.uint8), blur_size).astype(numpy.float32)
+        render_effect_layer(numpy.clip(satin_mask, 0, 255).astype(numpy.uint8), sat.get("color", QColor(0,0,0)), sat.get("opacity", 50), composition_mode(sat.get("blend_mode", "Multiply")))
 
     bevel = styles.get("bevel")
     if bevel and bevel.get("enabled"):
@@ -318,10 +318,10 @@ def apply_layer_styles(img: QImage, styles: dict, frame: QRectF | None = None) -
         dx, dy = int(dist * math.cos(angle)), int(-dist * math.sin(angle))
         orig_mask = get_blurred_alpha(0, 0, 0)
         blur_size = int(bevel.get("size", 5))
-        hl_mask = np.clip(orig_mask.astype(np.float32) - get_blurred_alpha(blur_size, dx, dy).astype(np.float32), 0, 255).astype(np.uint8)
-        sh_mask = np.clip(orig_mask.astype(np.float32) - get_blurred_alpha(blur_size, -dx, -dy).astype(np.float32), 0, 255).astype(np.uint8)
-        render_effect_layer(hl_mask, bevel.get("color", QColor(255,255,255)), bevel.get("opacity", 75), _get_comp_mode("Screen"))
-        render_effect_layer(sh_mask, bevel.get("shadow_color", QColor(0,0,0)), bevel.get("opacity", 75), _get_comp_mode("Multiply"))
+        hl_mask = numpy.clip(orig_mask.astype(numpy.float32) - get_blurred_alpha(blur_size, dx, dy).astype(numpy.float32), 0, 255).astype(numpy.uint8)
+        sh_mask = numpy.clip(orig_mask.astype(numpy.float32) - get_blurred_alpha(blur_size, -dx, -dy).astype(numpy.float32), 0, 255).astype(numpy.uint8)
+        render_effect_layer(hl_mask, bevel.get("color", QColor(255,255,255)), bevel.get("opacity", 75), composition_mode("Screen"))
+        render_effect_layer(sh_mask, bevel.get("shadow_color", QColor(0,0,0)), bevel.get("opacity", 75), composition_mode("Multiply"))
 
     painter.end()
     return result, QPoint(-pad, -pad)

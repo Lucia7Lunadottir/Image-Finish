@@ -47,8 +47,8 @@ def test_magic_wand_flood_fill_matches_contiguous_region(qapp):
 
 
 def test_convert_mask_to_path_encloses_masked_region(qapp):
-    import numpy as np
-    mask = np.zeros((30, 40), dtype=bool)
+    import numpy
+    mask = numpy.zeros((30, 40), dtype=bool)
     mask[10:20, 10:20] = True
 
     tool = MagicWandTool()

@@ -154,8 +154,8 @@ class Gradient:
         return self.qt_stops()
 
     def lut(self, n: int = 256):
-        import numpy as np
-        arr = np.empty((n, 4), dtype=np.float32)   # premultiplied B, G, R, A in 0..255
+        import numpy
+        arr = numpy.empty((n, 4), dtype=numpy.float32)   # premultiplied B, G, R, A in 0..255
         for i in range(n):
             c = self.color_at(i / (n - 1))
             a = c.alphaF()
@@ -226,7 +226,7 @@ class Gradient:
     def _diamond_brush(self, c, dx, dy, half, to_dev, device_area) -> QBrush:
         """No native Qt diamond gradient: rasterize one at device
         resolution over the area being painted."""
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view
         if device_area is None or device_area.isEmpty():
             return QBrush(self.color_at(0.0))
@@ -234,19 +234,19 @@ class Gradient:
         inv, ok = to_dev.inverted()
         if not ok:
             return QBrush(self.color_at(0.0))
-        ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+        ys, xs = numpy.mgrid[0:h, 0:w].astype(numpy.float32)
         xs += device_area.x() + 0.5
         ys += device_area.y() + 0.5
         lx = inv.m11() * xs + inv.m21() * ys + inv.dx() - c.x()
         ly = inv.m12() * xs + inv.m22() * ys + inv.dy() - c.y()
         u = lx * dx + ly * dy
         v = -lx * dy + ly * dx
-        t = np.clip((np.abs(u) + np.abs(v)) / half, 0.0, 1.0)
+        t = numpy.clip((numpy.abs(u) + numpy.abs(v)) / half, 0.0, 1.0)
         lut = self.lut(256)
-        px = lut[(t * 255).astype(np.int32)]
+        px = lut[(t * 255).astype(numpy.int32)]
         img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
         view = qimage_argb_view(img, writable=True)
-        view[:, :w, :] = np.clip(px + 0.5, 0, 255).astype(np.uint8)
+        view[:, :w, :] = numpy.clip(px + 0.5, 0, 255).astype(numpy.uint8)
         del view
         brush = QBrush(img)
         brush.setTransform(QTransform.fromTranslate(device_area.x(), device_area.y()))

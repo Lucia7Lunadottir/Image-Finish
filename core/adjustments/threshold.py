@@ -8,14 +8,14 @@ def apply_threshold(src: QImage, threshold: int) -> QImage:
     """Pixels with luma >= threshold → white; otherwise black. Alpha preserved."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        R = arr[:, :, 2].astype(np.uint32)
-        G = arr[:, :, 1].astype(np.uint32)
-        B = arr[:, :, 0].astype(np.uint32)
+        R = arr[:, :, 2].astype(numpy.uint32)
+        G = arr[:, :, 1].astype(numpy.uint32)
+        B = arr[:, :, 0].astype(numpy.uint32)
         luma  = (299 * R + 587 * G + 114 * B) // 1000
-        white = (luma >= threshold).astype(np.uint8) * 255
+        white = (luma >= threshold).astype(numpy.uint8) * 255
         arr[:, :, 0] = white
         arr[:, :, 1] = white
         arr[:, :, 2] = white

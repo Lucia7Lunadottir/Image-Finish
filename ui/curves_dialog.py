@@ -569,14 +569,14 @@ class CurvesDialog(_AdjustDialog):
 def _channel_histogram(argb: QImage, channel_idx: int) -> list:
     """256-bucket histogram of one BGRA channel index (0=B,1=G,2=R)."""
     try:
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view
         arr = qimage_argb_view(argb, writable=False)[:, :argb.width(), :]
         mask = arr[:, :, 3] > 0
-        if not np.any(mask):
+        if not numpy.any(mask):
             return [0] * 256
         vals = arr[:, :, channel_idx][mask]
-        counts, _ = np.histogram(vals, bins=256, range=(0, 256))
+        counts, _ = numpy.histogram(vals, bins=256, range=(0, 256))
         return counts.tolist()
     except ImportError:
         hist = [0] * 256

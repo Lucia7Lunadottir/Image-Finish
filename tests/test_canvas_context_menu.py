@@ -115,8 +115,8 @@ def test_free_transform_rotate_and_flip(main_window, mocked_dialogs):
     assert tool.is_transforming
     w._transform_rotate(90)
     w._commit_transforms()
-    from core.document import Document as _D
-    br = _D._nontransparent_bounds(w._document.layers[0].image)
+    from core.document import Document
+    br = Document._nontransparent_bounds(w._document.layers[0].image)
     assert abs(br.width() - 10) <= 1 and abs(br.height() - 30) <= 1
 
     _paint(layer := w._document.layers[0], QRect(10, 10, 30, 10))

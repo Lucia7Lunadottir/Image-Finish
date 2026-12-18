@@ -300,15 +300,15 @@ def test_full_res_apply_does_not_read_widgets(qapp):
 
 
 def test_match_color_offers_only_layers_with_pixels(main_window, mocked_dialogs, monkeypatch):
-    import core.adjustments.match_color as mc
+    import core.adjustments.match_color as match_color
     seen = {}
-    real_init = mc.MatchColorDialog.__init__
+    real_init = match_color.MatchColorDialog.__init__
 
     def spy(self, layer, sources, *a, **k):
         seen["names"] = [n for n, _ in sources]
         real_init(self, layer, sources, *a, **k)
 
-    monkeypatch.setattr(mc.MatchColorDialog, "__init__", spy)
+    monkeypatch.setattr(match_color.MatchColorDialog, "__init__", spy)
     w = main_window
     w._add_tab(Document(20, 20), "t")
     doc = w._document

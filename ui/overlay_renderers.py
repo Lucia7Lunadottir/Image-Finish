@@ -37,11 +37,11 @@ def draw_grid(painter, *, doc, pan, zoom):
 
 
 def draw_rulers(painter, *, width, height, pan, zoom):
-    from ui.canvas_guides import RULER_SIZE as R
+    from ui.canvas_guides import RULER_SIZE
     w, h = width, height
-    painter.fillRect(0, 0, w, R, QColor(theme.MANTLE))
-    painter.fillRect(0, 0, R, h, QColor(theme.MANTLE))
-    painter.fillRect(0, 0, R, R, QColor(theme.CRUST))
+    painter.fillRect(0, 0, w, RULER_SIZE, QColor(theme.MANTLE))
+    painter.fillRect(0, 0, RULER_SIZE, h, QColor(theme.MANTLE))
+    painter.fillRect(0, 0, RULER_SIZE, RULER_SIZE, QColor(theme.CRUST))
 
     painter.setPen(QColor(theme.SUBTEXT))
     font = painter.font()
@@ -58,19 +58,19 @@ def draw_rulers(painter, *, width, height, pan, zoom):
     first_x = int(start_x // step) * step
     for x in range(first_x, int(end_x) + step, step):
         wx = int(x * zoom + pan.x())
-        if wx > R:
-            painter.drawLine(wx, R - 6, wx, R)
-            painter.drawText(wx + 2, R - 2, str(x))
+        if wx > RULER_SIZE:
+            painter.drawLine(wx, RULER_SIZE - 6, wx, RULER_SIZE)
+            painter.drawText(wx + 2, RULER_SIZE - 2, str(x))
             
     start_y = - (pan.y() / zoom)
     end_y = start_y + h / zoom
     first_y = int(start_y // step) * step
     for y in range(first_y, int(end_y) + step, step):
         wy = int(y * zoom + pan.y())
-        if wy > R:
-            painter.drawLine(R - 6, wy, R, wy)
+        if wy > RULER_SIZE:
+            painter.drawLine(RULER_SIZE - 6, wy, RULER_SIZE, wy)
             painter.save()
-            painter.translate(R - 2, wy + 2)
+            painter.translate(RULER_SIZE - 2, wy + 2)
             painter.rotate(-90)
             painter.drawText(0, 0, str(y))
             painter.restore()

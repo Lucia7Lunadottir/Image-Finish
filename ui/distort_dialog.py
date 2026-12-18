@@ -5,7 +5,7 @@ each output pixel samples the source; `apply` does the nearest-pixel
 lookup and clears what falls outside."""
 import math
 
-import numpy as np
+import numpy
 
 from ui.filter_gallery import (Choice, FilterGalleryDialog, FilterMode, ImageFile, Slider,
                                paint_center_rings)
@@ -21,14 +21,14 @@ class _DistortMode(FilterMode):
         if self.identity_at_zero and p.get("amount", 1) == 0:
             return ctx.orig_img.copy()
         h, w = src.shape[:2]
-        Yg, Xg = np.ogrid[:h, :w]
-        X = np.broadcast_to(Xg, (h, w)).astype(np.float32).copy()
-        Y = np.broadcast_to(Yg, (h, w)).astype(np.float32).copy()
+        Yg, Xg = numpy.ogrid[:h, :w]
+        X = numpy.broadcast_to(Xg, (h, w)).astype(numpy.float32).copy()
+        Y = numpy.broadcast_to(Yg, (h, w)).astype(numpy.float32).copy()
         X, Y = self._map(X, Y, p, ctx, w, h)
-        res = src[np.clip(np.round(Y).astype(np.int32), 0, h - 1),
-                  np.clip(np.round(X).astype(np.int32), 0, w - 1)]
+        res = src[numpy.clip(numpy.round(Y).astype(numpy.int32), 0, h - 1),
+                  numpy.clip(numpy.round(X).astype(numpy.int32), 0, w - 1)]
         outside = (X < 0) | (X >= w) | (Y < 0) | (Y >= h)
-        if np.any(outside):
+        if numpy.any(outside):
             res[outside] = 0
         return res
 
@@ -42,7 +42,7 @@ class _CenteredMode(_DistortMode):
     @staticmethod
     def _polar(X, Y, ctx):
         dx, dy = X - ctx.cx, Y - ctx.cy
-        return np.hypot(dx, dy), np.arctan2(dy, dx)
+        return numpy.hypot(dx, dy), numpy.arctan2(dy, dx)
 
     @staticmethod
     def _rmax(w, h):
@@ -58,9 +58,9 @@ class Twirl(_CenteredMode):
         rmax = self._rmax(w, h)
         m = r < rmax
         theta_src = theta.copy()
-        theta_src[m] = theta[m] - np.radians(p["amount"]) * ((rmax - r[m]) / rmax)
-        X[m] = ctx.cx + r[m] * np.cos(theta_src[m])
-        Y[m] = ctx.cy + r[m] * np.sin(theta_src[m])
+        theta_src[m] = theta[m] - numpy.radians(p["amount"]) * ((rmax - r[m]) / rmax)
+        X[m] = ctx.cx + r[m] * numpy.cos(theta_src[m])
+        Y[m] = ctx.cy + r[m] * numpy.sin(theta_src[m])
         return X, Y
 
 
@@ -75,9 +75,9 @@ class Pinch(_CenteredMode):
         a = self.sign * p["amount"] / 100.0
         m = r < rmax
         r_src = r.copy()
-        r_src[m] = rmax * np.power(np.maximum(r[m], 1e-5) / rmax, 1.0 - a)
-        X[m] = ctx.cx + r_src[m] * np.cos(theta[m])
-        Y[m] = ctx.cy + r_src[m] * np.sin(theta[m])
+        r_src[m] = rmax * numpy.power(numpy.maximum(r[m], 1e-5) / rmax, 1.0 - a)
+        X[m] = ctx.cx + r_src[m] * numpy.cos(theta[m])
+        Y[m] = ctx.cy + r_src[m] * numpy.sin(theta[m])
         return X, Y
 
 
@@ -93,20 +93,20 @@ class ZigZag(_CenteredMode):
 
     def _map(self, X, Y, p, ctx, w, h):
         r, theta = self._polar(X, Y, ctx)
-        r_src = r - p["amount"] * np.sin(max(1, p["ridges"]) * 2 * np.pi * r / self._rmax(w, h))
-        return ctx.cx + r_src * np.cos(theta), ctx.cy + r_src * np.sin(theta)
+        r_src = r - p["amount"] * numpy.sin(max(1, p["ridges"]) * 2 * numpy.pi * r / self._rmax(w, h))
+        return ctx.cx + r_src * numpy.cos(theta), ctx.cy + r_src * numpy.sin(theta)
 
 
 class Ripple(_DistortMode):
     key, title_key = "ripple", "menu.distort.ripple"
     params = (Slider("amount", "distort.amount", 1, 100, 10, spatial=True),
               Slider("period", "distort.period", 1, 100, 30, spatial=True))
-    second = staticmethod(np.sin)
+    second = staticmethod(numpy.sin)
 
     def _map(self, X, Y, p, ctx, w, h):
         a, period = p["amount"], max(1, p["period"])
-        X += a * np.sin(2 * np.pi * Y / period)
-        Y += a * self.second(2 * np.pi * X / period)
+        X += a * numpy.sin(2 * numpy.pi * Y / period)
+        Y += a * self.second(2 * numpy.pi * X / period)
         return X, Y
 
 
@@ -114,7 +114,7 @@ class Wave(Ripple):
     key, title_key = "wave", "menu.distort.wave"
     params = (Slider("amount", "distort.amount", 1, 200, 20, spatial=True),
               Slider("period", "distort.period", 1, 500, 120, spatial=True))
-    second = staticmethod(np.cos)
+    second = staticmethod(numpy.cos)
 
 
 class Shear(_DistortMode):
@@ -122,7 +122,7 @@ class Shear(_DistortMode):
     params = (Slider("amount", "distort.amount", -100, 100, 50, spatial=True),)
 
     def _map(self, X, Y, p, ctx, w, h):
-        X -= p["amount"] * np.sin(Y / h * np.pi)
+        X -= p["amount"] * numpy.sin(Y / h * numpy.pi)
         return X, Y
 
 
@@ -134,10 +134,10 @@ class Polar(_DistortMode):
     def _map(self, X, Y, p, ctx, w, h):
         rmax = max(1.0, math.hypot(w, h) / 2.0)
         if p["direction"] == 0:
-            r, theta = Y * (rmax / h), (X / w) * 2 * np.pi - np.pi
+            r, theta = Y * (rmax / h), (X / w) * 2 * numpy.pi - numpy.pi
         else:
-            r, theta = Y / h * rmax, (X / w) * 2 * np.pi - np.pi
-        return ctx.cx + r * np.cos(theta), ctx.cy + r * np.sin(theta)
+            r, theta = Y / h * rmax, (X / w) * 2 * numpy.pi - numpy.pi
+        return ctx.cx + r * numpy.cos(theta), ctx.cy + r * numpy.sin(theta)
 
 
 class Displace(_DistortMode):
@@ -152,11 +152,11 @@ class Displace(_DistortMode):
         if disp is None:
             return X, Y
         dh, dw = disp.shape[:2]
-        mY = np.clip((Y / h * dh).astype(np.int32), 0, dh - 1)
-        mX = np.clip((X / w * dw).astype(np.int32), 0, dw - 1)
+        mY = numpy.clip((Y / h * dh).astype(numpy.int32), 0, dh - 1)
+        mX = numpy.clip((X / w * dw).astype(numpy.int32), 0, dw - 1)
         d = disp[mY, mX]
-        X = X - ((d[..., 2].astype(np.float32) - 128.0) / 128.0) * p["amount"]
-        Y = Y - ((d[..., 1].astype(np.float32) - 128.0) / 128.0) * p["vertical"]
+        X = X - ((d[..., 2].astype(numpy.float32) - 128.0) / 128.0) * p["amount"]
+        Y = Y - ((d[..., 1].astype(numpy.float32) - 128.0) / 128.0) * p["vertical"]
         return X, Y
 
 

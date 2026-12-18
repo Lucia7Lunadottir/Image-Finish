@@ -261,10 +261,10 @@ def _line_thickness_on_screen(tool, zoom):
 @pytest.mark.parametrize("tool_name", ["frame", "slice"])
 def test_rubber_band_lines_keep_their_screen_width(qapp, tool_name):
     if tool_name == "frame":
-        from tools.frame_tool import FrameTool as Tool
+        from tools.frame_tool import FrameTool as ChosenTool
     else:
-        from tools.slice_tool import SliceTool as Tool
-    tool = Tool()
+        from tools.slice_tool import SliceTool as ChosenTool
+    tool = ChosenTool()
     tool._start, tool._end = QPoint(10, 10), QPoint(40, 40)
     if tool_name == "frame":
         tool._shape = "rect"

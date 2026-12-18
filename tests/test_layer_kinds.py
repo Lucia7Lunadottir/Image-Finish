@@ -165,11 +165,11 @@ def test_undo_of_a_numeric_frame_transform_restores_its_rect(main_window, mocked
 
 
 def _context_menu_texts(w, monkeypatch):
-    from PyQt6.QtCore import QPoint as _P
+    from PyQt6.QtCore import QPoint
     from PyQt6.QtWidgets import QMenu
     seen = []
     monkeypatch.setattr(QMenu, "exec", lambda self, *a: seen.extend(a.text() for a in self.actions()))
-    w._layers_panel._context_menu(_P(0, 0))
+    w._layers_panel._context_menu(QPoint(0, 0))
     return set(seen)
 
 

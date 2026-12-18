@@ -13,18 +13,18 @@ ARGB32 and you just need numpy access to its existing bytes; keep using
 (to non-premultiplied) or an isolated scratch copy is actually wanted.
 """
 import ctypes
-import numpy as np
+import numpy
 from PyQt6.QtGui import QImage
 
 
-def qimage_argb_view(img: QImage, writable: bool = False) -> np.ndarray:
+def qimage_argb_view(img: QImage, writable: bool = False) -> numpy.ndarray:
     """`(height, bytesPerLine()//4, 4)` uint8 view onto `img`'s own pixel
     buffer — no copy, no format conversion. `writable=True` uses `bits()`
     (detaches the QImage so mutations through the array are safe);
     `writable=False` uses `constBits()` (read-only, no detach)."""
     ptr = img.bits() if writable else img.constBits()
     buf = (ctypes.c_uint8 * img.sizeInBytes()).from_address(int(ptr))
-    return np.ndarray((img.height(), img.bytesPerLine() // 4, 4), dtype=np.uint8, buffer=buf)
+    return numpy.ndarray((img.height(), img.bytesPerLine() // 4, 4), dtype=numpy.uint8, buffer=buf)
 
 
 def ensure_owned_copy(img: QImage) -> QImage:
@@ -38,7 +38,7 @@ def ensure_owned_copy(img: QImage) -> QImage:
     return img
 
 
-def shift_pixels_edge(arr: np.ndarray, w: int, h: int, dx: int, dy: int, edge_mode: str) -> np.ndarray:
+def shift_pixels_edge(arr: numpy.ndarray, w: int, h: int, dx: int, dy: int, edge_mode: str) -> numpy.ndarray:
     """Shift a pixel array by `(dx, dy)`, matching the layer-style Offset
     effect's three edge behaviors (`wrap`/`repeat`/`transparent`). `w`/`h`
     are the *logical* image dimensions (may be smaller than `arr`'s column
@@ -46,14 +46,14 @@ def shift_pixels_edge(arr: np.ndarray, w: int, h: int, dx: int, dy: int, edge_mo
     layer-style Offset effect and the same shift applied to an in-progress
     brush stroke preview, so the two stay pixel-identical."""
     if edge_mode == "wrap":
-        return np.roll(np.roll(arr, dy, axis=0), dx, axis=1)
+        return numpy.roll(numpy.roll(arr, dy, axis=0), dx, axis=1)
     if edge_mode == "repeat":
-        Y, X = np.ogrid[:h, :w]
-        Y = np.clip(Y - dy, 0, h - 1)
-        X = np.clip(X - dx, 0, w - 1)
+        Y, X = numpy.ogrid[:h, :w]
+        Y = numpy.clip(Y - dy, 0, h - 1)
+        X = numpy.clip(X - dx, 0, w - 1)
         return arr[Y, X]
     # transparent
-    res = np.zeros_like(arr)
+    res = numpy.zeros_like(arr)
     y1_src, y2_src = max(0, -dy), min(h, h - dy)
     x1_src, x2_src = max(0, -dx), min(w, w - dx)
     y1_dst, y2_dst = max(0, dy), min(h, h + dy)
@@ -63,15 +63,15 @@ def shift_pixels_edge(arr: np.ndarray, w: int, h: int, dx: int, dy: int, edge_mo
     return res
 
 
-def gray8_array(img: QImage) -> np.ndarray:
+def gray8_array(img: QImage) -> numpy.ndarray:
     """Independent `(height, width)` uint8 copy of a Format_Grayscale8 image
     (row padding stripped)."""
     ptr = img.constBits()
     ptr.setsize(img.sizeInBytes())
-    return np.frombuffer(ptr, dtype=np.uint8).reshape(img.height(), img.bytesPerLine())[:, :img.width()].copy()
+    return numpy.frombuffer(ptr, dtype=numpy.uint8).reshape(img.height(), img.bytesPerLine())[:, :img.width()].copy()
 
 
-def coverage_mask(width: int, height: int, paint, antialias: bool = False) -> np.ndarray:
+def coverage_mask(width: int, height: int, paint, antialias: bool = False) -> numpy.ndarray:
     """`(height, width)` uint8 coverage mask: 255 where `paint(painter)`
     draws, 0 elsewhere, antialiased in between.
 
@@ -90,7 +90,7 @@ def coverage_mask(width: int, height: int, paint, antialias: bool = False) -> np
     return gray8_array(img)
 
 
-def path_mask(path, width: int, height: int, offset=None, antialias: bool = False) -> np.ndarray:
+def path_mask(path, width: int, height: int, offset=None, antialias: bool = False) -> numpy.ndarray:
     """Coverage mask of a filled QPainterPath; `offset` (QPoint/QPointF) is
     subtracted, i.e. it's the mask's top-left in the path's coordinates."""
     def _paint(p):
@@ -100,7 +100,7 @@ def path_mask(path, width: int, height: int, offset=None, antialias: bool = Fals
     return coverage_mask(width, height, _paint, antialias)
 
 
-def stroke_mask(points, pen_width: float, width: int, height: int, offset=None) -> np.ndarray:
+def stroke_mask(points, pen_width: float, width: int, height: int, offset=None) -> numpy.ndarray:
     """Coverage mask of a round-capped polyline (healing-brush strokes),
     antialiased; `offset` as in path_mask."""
     from PyQt6.QtCore import QPointF, Qt
@@ -118,7 +118,7 @@ from PyQt6.QtGui import QColor as _QColor  # noqa: E402
 MASK_WHITE = _QColor(255, 255, 255)
 
 
-def mask_to_path(mask: np.ndarray, offset=None):
+def mask_to_path(mask: numpy.ndarray, offset=None):
     """Selection outline of a pixel mask — bool, 0..1 float or 0..255 uint8
     (non-bool masks are taken at 50%) — as a simplified QPainterPath,
     shifted by `offset` (the mask's top-left in document coordinates).
@@ -127,7 +127,7 @@ def mask_to_path(mask: np.ndarray, offset=None):
     from PyQt6.QtGui import QBitmap, QPainterPath, QRegion
     if mask.dtype == bool:
         on = mask
-    elif np.issubdtype(mask.dtype, np.floating):
+    elif numpy.issubdtype(mask.dtype, numpy.floating):
         on = mask >= 0.5
     else:
         on = mask >= 128
@@ -143,11 +143,11 @@ def mask_to_path(mask: np.ndarray, offset=None):
     return path
 
 
-def gray_mask_image(values: np.ndarray) -> QImage:
+def gray_mask_image(values: numpy.ndarray) -> QImage:
     """A layer-mask image from 0..1 coverage values (white = visible)."""
     h, w = values.shape
     img = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
-    v = np.clip(values * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    v = numpy.clip(values * 255.0 + 0.5, 0, 255).astype(numpy.uint8)
     arr = qimage_argb_view(img, writable=True)[:, :w, :]
     arr[..., 0] = arr[..., 1] = arr[..., 2] = v
     arr[..., 3] = 255

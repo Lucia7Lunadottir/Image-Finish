@@ -38,7 +38,7 @@ class PanelActionsMixin:
             return
         self._push_history(f"Before {action_name}")
         from PyQt6.QtGui import QImage
-        import numpy as np
+        import numpy
         doc = self._document
         layer = doc.get_active_layer()
 
@@ -58,11 +58,11 @@ class PanelActionsMixin:
                 img = layer.image.convertToFormat(QImage.Format.Format_ARGB32)
                 try:
                     ptr = img.bits(); ptr.setsize(img.sizeInBytes())
-                    arr = np.frombuffer(ptr, dtype=np.uint8).copy().reshape(img.height(), img.width(), 4)
-                    kernel = np.array([[0,-1,0],[-1,5,-1],[0,-1,0]], dtype=float)
+                    arr = numpy.frombuffer(ptr, dtype=numpy.uint8).copy().reshape(img.height(), img.width(), 4)
+                    kernel = numpy.array([[0,-1,0],[-1,5,-1],[0,-1,0]], dtype=float)
                     from scipy.ndimage import convolve
                     for c in range(3):
-                        arr[...,c] = np.clip(convolve(arr[...,c].astype(float), kernel), 0, 255).astype(np.uint8)
+                        arr[...,c] = numpy.clip(convolve(arr[...,c].astype(float), kernel), 0, 255).astype(numpy.uint8)
                     out = QImage(arr.tobytes(), img.width(), img.height(), QImage.Format.Format_ARGB32)
                     layer.image = out.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
                 except Exception:
@@ -77,12 +77,12 @@ class PanelActionsMixin:
                 img = layer.image.convertToFormat(QImage.Format.Format_ARGB32)
                 try:
                     ptr = img.bits(); ptr.setsize(img.sizeInBytes())
-                    arr = np.frombuffer(ptr, dtype=np.uint8).copy().reshape(img.height(), img.width(), 4)
+                    arr = numpy.frombuffer(ptr, dtype=numpy.uint8).copy().reshape(img.height(), img.width(), 4)
                     for c in range(3):
                         ch = arr[...,c]
                         lo, hi = int(ch.min()), int(ch.max())
                         if hi > lo:
-                            arr[...,c] = np.clip((ch.astype(float) - lo) * 255 / (hi - lo), 0, 255).astype(np.uint8)
+                            arr[...,c] = numpy.clip((ch.astype(float) - lo) * 255 / (hi - lo), 0, 255).astype(numpy.uint8)
                     out = QImage(arr.tobytes(), img.width(), img.height(), QImage.Format.Format_ARGB32)
                     layer.image = out.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
                 except Exception:

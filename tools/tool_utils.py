@@ -9,7 +9,7 @@ from PyQt6.QtGui import QImage, QPainter, QColor, QPainterPath
 from PyQt6.QtCore import QRect
 
 try:
-    import numpy as np
+    import numpy
     _HAS_NUMPY = True
 except ImportError:
     _HAS_NUMPY = False
@@ -65,9 +65,9 @@ def cut_floating_selection(layer, sel: "QPainterPath"):
     p.end()
 
     import ctypes
-    m_arr = np.empty((local_br.height(), mask_img.bytesPerLine()), dtype=np.uint8)
+    m_arr = numpy.empty((local_br.height(), mask_img.bytesPerLine()), dtype=numpy.uint8)
     ctypes.memmove(m_arr.ctypes.data, int(mask_img.constBits()), mask_img.sizeInBytes())
-    mask_f = m_arr[:, :local_br.width()].astype(np.float32) / 255.0
+    mask_f = m_arr[:, :local_br.width()].astype(numpy.float32) / 255.0
 
     # original_img is a fresh, exclusively-owned copy -> a writable view is
     # a direct mutation, no copy-in/copy-out round trip needed.
@@ -75,14 +75,14 @@ def cut_floating_selection(layer, sel: "QPainterPath"):
     for c in range(4):
         f_arr[:local_br.height(), :local_br.width(), c] = (
             f_arr[:local_br.height(), :local_br.width(), c] * mask_f
-        ).astype(np.uint8)
+        ).astype(numpy.uint8)
 
     l_arr = qimage_argb_view(layer.image, writable=True)
     inv_mask_f = 1.0 - mask_f
     sy, sx = local_br.y(), local_br.x()
     l_roi = l_arr[sy:sy + local_br.height(), sx:sx + local_br.width()]
     for c in range(4):
-        l_roi[..., c] = (l_roi[..., c] * inv_mask_f).astype(np.uint8)
+        l_roi[..., c] = (l_roi[..., c] * inv_mask_f).astype(numpy.uint8)
 
     return original_img, original_offset, sel_origin, True
 
@@ -94,7 +94,7 @@ def _qimage_to_np(img: QImage):
     img = img.convertToFormat(QImage.Format.Format_ARGB32)
     w, h = img.width(), img.height()
     import ctypes
-    arr = np.empty((h, img.bytesPerLine() // 4, 4), dtype=np.uint8)
+    arr = numpy.empty((h, img.bytesPerLine() // 4, 4), dtype=numpy.uint8)
     ctypes.memmove(arr.ctypes.data, int(img.constBits()), img.sizeInBytes())
     return arr[:, :w, :]
 
@@ -103,7 +103,7 @@ def _np_to_qimage(arr) -> QImage:
     """numpy (H, W, 4) uint8 -> QImage ARGB32."""
     h, w = arr.shape[:2]
     import ctypes
-    arr_c = np.ascontiguousarray(arr)
+    arr_c = numpy.ascontiguousarray(arr)
     img = QImage(w, h, QImage.Format.Format_ARGB32)
     ctypes.memmove(int(img.bits()), arr_c.ctypes.data, min(img.sizeInBytes(), arr_c.nbytes))
     return img
@@ -114,44 +114,44 @@ def _np_to_qimage(arr) -> QImage:
 def _circle_mask(src_rect: QRect, cx: int, cy: int, r: int):
     """Binary circle mask (H, W, 1) float32: 1.0 inside, 0.0 outside."""
     pw, ph = src_rect.width(), src_rect.height()
-    xs = np.arange(pw) + src_rect.left() - cx
-    ys = np.arange(ph) + src_rect.top()  - cy
-    xx, yy = np.meshgrid(xs, ys)
-    return (xx**2 + yy**2 <= r**2).astype(np.float32)[:, :, np.newaxis]
+    xs = numpy.arange(pw) + src_rect.left() - cx
+    ys = numpy.arange(ph) + src_rect.top()  - cy
+    xx, yy = numpy.meshgrid(xs, ys)
+    return (xx**2 + yy**2 <= r**2).astype(numpy.float32)[:, :, numpy.newaxis]
 
 
 def _soft_circle_mask(src_rect: QRect, cx: int, cy: int, r: int):
     """Soft radial mask (H, W, 1) float32 [0.0-1.0], smoothstep.
     Always soft - independent of hardness. Used by Dodge/Burn/Sponge."""
     pw, ph = src_rect.width(), src_rect.height()
-    xs = np.arange(pw) + src_rect.left() - cx
-    ys = np.arange(ph) + src_rect.top()  - cy
-    xx, yy = np.meshgrid(xs, ys)
-    dist = np.sqrt(xx**2 + yy**2)
-    mask = np.clip(1.0 - dist / max(1, r), 0.0, 1.0)
+    xs = numpy.arange(pw) + src_rect.left() - cx
+    ys = numpy.arange(ph) + src_rect.top()  - cy
+    xx, yy = numpy.meshgrid(xs, ys)
+    dist = numpy.sqrt(xx**2 + yy**2)
+    mask = numpy.clip(1.0 - dist / max(1, r), 0.0, 1.0)
     mask = mask * mask * (3.0 - 2.0 * mask)   # smoothstep
-    return mask[:, :, np.newaxis].astype(np.float32)
+    return mask[:, :, numpy.newaxis].astype(numpy.float32)
 
 
 def _brush_mask(src_rect: QRect, cx: int, cy: int, r: int, hardness: float = 1.0):
     """Brush mask with hardness control (H, W, 1) float32.
     hardness=1.0 -> hard binary edge; hardness=0.0 -> smoothstep from center."""
     pw, ph = src_rect.width(), src_rect.height()
-    xs = np.arange(pw) + src_rect.left() - cx
-    ys = np.arange(ph) + src_rect.top()  - cy
-    xx, yy = np.meshgrid(xs, ys)
-    dist   = np.sqrt(xx**2 + yy**2)
+    xs = numpy.arange(pw) + src_rect.left() - cx
+    ys = numpy.arange(ph) + src_rect.top()  - cy
+    xx, yy = numpy.meshgrid(xs, ys)
+    dist   = numpy.sqrt(xx**2 + yy**2)
     r_f    = float(max(1, r))
-    h      = float(np.clip(hardness, 0.0, 1.0))
+    h      = float(numpy.clip(hardness, 0.0, 1.0))
     inner_r = r_f * h
     fade    = r_f - inner_r
     if fade < 1e-3:
-        mask = (dist <= r_f).astype(np.float32)
+        mask = (dist <= r_f).astype(numpy.float32)
     else:
-        t    = np.clip((dist - inner_r) / fade, 0.0, 1.0)
-        mask = (1.0 - t * t * (3.0 - 2.0 * t)).astype(np.float32)   # smoothstep
+        t    = numpy.clip((dist - inner_r) / fade, 0.0, 1.0)
+        mask = (1.0 - t * t * (3.0 - 2.0 * t)).astype(numpy.float32)   # smoothstep
         mask[dist > r_f] = 0.0
-    return mask[:, :, np.newaxis].astype(np.float32)
+    return mask[:, :, numpy.newaxis].astype(numpy.float32)
 
 
 # ── Blur ──────────────────────────────────────────────────────────────────
@@ -176,8 +176,8 @@ def _box_blur_np(arr, radius: int):
     r     = max(1, radius)
     if arr.shape[-1] != 4:
         # Grayscale/mask input: no alpha channel to premultiply.
-        return _box_blur_rgb(arr.astype(np.float32), r)
-    arr_f = arr.astype(np.float32)
+        return _box_blur_rgb(arr.astype(numpy.float32), r)
+    arr_f = arr.astype(numpy.float32)
     alpha = arr_f[..., 3:4] / 255.0
     premult = arr_f.copy()
     premult[..., :3] *= alpha
@@ -188,19 +188,19 @@ def _box_blur_np(arr, radius: int):
     cs2     = cumsum(padded2, axis=0)
     blurred = (cs2[2*r:, :, :] - cs2[:-2*r, :, :]) / (2 * r)
     blurred_alpha = blurred[..., 3:4]
-    safe    = np.maximum(blurred_alpha, 1e-6)
+    safe    = numpy.maximum(blurred_alpha, 1e-6)
     result  = blurred.copy()
-    result[..., :3] = np.where(blurred_alpha > 0.5,
+    result[..., :3] = numpy.where(blurred_alpha > 0.5,
                                blurred[..., :3] * 255.0 / safe,
                                0.0)
-    return result.clip(0, 255).astype(np.uint8)
+    return result.clip(0, 255).astype(numpy.uint8)
 
 
 def _sharpen_np(arr, strength: float = 1.0):
     """Unsharp mask: result = orig + strength*(orig − blurred)."""
     blurred = _box_blur_np(arr, 2)
-    detail  = arr.astype(np.float32) - blurred.astype(np.float32)
-    return (arr.astype(np.float32) + strength * detail).clip(0, 255).astype(np.uint8)
+    detail  = arr.astype(numpy.float32) - blurred.astype(numpy.float32)
+    return (arr.astype(numpy.float32) + strength * detail).clip(0, 255).astype(numpy.uint8)
 
 
 # ── Qt fallback (without numpy) ───────────────────────────────────────────────
@@ -209,30 +209,30 @@ def fast_box_blur_np(arr, radius: int):
     """Fast separable box blur for dialog previews.
     Takes (H, W, C) uint8, returns uint8 of the same size.
     Channel order agnostic - no premultiplied alpha logic."""
-    import numpy as np
+    import numpy
     r = int(radius)
     if r <= 0:
         return arr.copy()
     h, w, c = arr.shape
     r = min(r, max(1, min(h, w) // 2))
 
-    pad_h  = np.pad(arr, ((0, 0), (r, r), (0, 0)), mode='edge').astype(np.int32)
-    cs_h   = np.cumsum(pad_h, axis=1)
-    res_h  = np.empty_like(arr, dtype=np.int32)
+    pad_h  = numpy.pad(arr, ((0, 0), (r, r), (0, 0)), mode='edge').astype(numpy.int32)
+    cs_h   = numpy.cumsum(pad_h, axis=1)
+    res_h  = numpy.empty_like(arr, dtype=numpy.int32)
     res_h[:, 0, :]  = cs_h[:, 2*r, :]
     if w > 1:
         res_h[:, 1:, :] = cs_h[:, 2*r+1:, :] - cs_h[:, :-2*r-1, :]
     res_h //= (2*r + 1)
 
-    pad_v  = np.pad(res_h, ((r, r), (0, 0), (0, 0)), mode='edge')
-    cs_v   = np.cumsum(pad_v, axis=0)
-    res_v  = np.empty_like(res_h)
+    pad_v  = numpy.pad(res_h, ((r, r), (0, 0), (0, 0)), mode='edge')
+    cs_v   = numpy.cumsum(pad_v, axis=0)
+    res_v  = numpy.empty_like(res_h)
     res_v[0, :, :]  = cs_v[2*r, :, :]
     if h > 1:
         res_v[1:, :, :] = cs_v[2*r+1:, :, :] - cs_v[:-2*r-1, :, :]
     res_v //= (2*r + 1)
 
-    return res_v.astype(np.uint8)
+    return res_v.astype(numpy.uint8)
 
 
 def _apply_qt_blur(image: QImage, cx: int, cy: int, radius: int, passes: int = 2):

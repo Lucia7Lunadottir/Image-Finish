@@ -12,10 +12,10 @@ from ui.adjustments_dialog import _AdjustDialog, _SliderRow, _to_argb32, _from_b
 
 def _motion_kernel(angle_deg: float, strength: int):
     """Return a normalized 2-D motion-blur kernel (odd size, ready for FFT)."""
-    import numpy as np
+    import numpy
     size   = max(strength | 1, 3)   # force odd, at least 3
     center = size // 2
-    kernel = np.zeros((size, size), dtype=np.float32)
+    kernel = numpy.zeros((size, size), dtype=numpy.float32)
     angle_rad = math.radians(angle_deg)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
@@ -37,7 +37,7 @@ def apply_motion_blur(src: QImage, angle_deg: float, strength: int) -> QImage:
     img = _to_argb32(src)
 
     try:
-        import numpy as np
+        import numpy
         from numpy.fft import rfft2, irfft2  # real FFT: ~2× faster than complex fft2
 
         ba, arr = _bits_ba(img)
@@ -46,23 +46,23 @@ def apply_motion_blur(src: QImage, angle_deg: float, strength: int) -> QImage:
         h, w    = arr.shape[:2]
 
         # Pad and FFT the kernel once — reuse for all channels
-        ch0    = arr[:, :, 0].astype(np.float32)
-        padded = np.pad(ch0, pad, mode='edge')
+        ch0    = arr[:, :, 0].astype(numpy.float32)
+        padded = numpy.pad(ch0, pad, mode='edge')
         ph, pw = padded.shape
 
-        k          = np.zeros((ph, pw), dtype=np.float32)
+        k          = numpy.zeros((ph, pw), dtype=numpy.float32)
         kh, kw     = kernel.shape
         k[:kh, :kw] = kernel
-        k           = np.roll(np.roll(k, -pad, axis=0), -pad, axis=1)
+        k           = numpy.roll(numpy.roll(k, -pad, axis=0), -pad, axis=1)
         K_fft       = rfft2(k)  # compute kernel FFT once
 
         for c in range(4):
-            ch     = arr[:, :, c].astype(np.float32)
-            padded = np.pad(ch, pad, mode='edge')
+            ch     = arr[:, :, c].astype(numpy.float32)
+            padded = numpy.pad(ch, pad, mode='edge')
             blurred = irfft2(rfft2(padded) * K_fft, s=padded.shape)
-            arr[:, :, c] = np.clip(
+            arr[:, :, c] = numpy.clip(
                 blurred[pad:pad + h, pad:pad + w], 0, 255
-            ).astype(np.uint8)
+            ).astype(numpy.uint8)
 
         return _from_ba(ba, img)
 

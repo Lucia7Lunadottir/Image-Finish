@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import struct
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import QRect
 from PyQt6.QtGui import QColorSpace, QImage, QPainter, QTransform
 
@@ -53,7 +53,7 @@ class _RleEncoder:
     def __init__(self, psb: bool):
         self._count_fmt = ">I" if psb else ">H"
 
-    def encode(self, plane: np.ndarray) -> bytes:
+    def encode(self, plane: numpy.ndarray) -> bytes:
         """Compression word + row byte counts + rows."""
         h, w = plane.shape
         if h == 0 or w == 0:
@@ -79,13 +79,13 @@ class _RleEncoder:
         return struct.pack(">H", 1) + counts + b"".join(rows)
 
 
-def _rgba_planes(img: QImage) -> list[np.ndarray]:
+def _rgba_planes(img: QImage) -> list[numpy.ndarray]:
     """R, G, B, A (straight alpha) planes of a QImage."""
     img = img.convertToFormat(QImage.Format.Format_RGBA8888)
     w, h = img.width(), img.height()
-    buf = np.frombuffer(img.constBits().asstring(img.sizeInBytes()), np.uint8)
+    buf = numpy.frombuffer(img.constBits().asstring(img.sizeInBytes()), numpy.uint8)
     arr = buf.reshape(h, img.bytesPerLine())[:, :w * 4].reshape(h, w, 4)
-    return [np.ascontiguousarray(arr[..., i]) for i in range(4)]
+    return [numpy.ascontiguousarray(arr[..., i]) for i in range(4)]
 
 
 # ── what each layer contributes ──────────────────────────────────────────────

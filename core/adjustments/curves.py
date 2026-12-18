@@ -92,14 +92,14 @@ def apply_curves(src: QImage, points: dict) -> QImage:
 
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         ptr = img.bits()
         ptr.setsize(img.sizeInBytes())
-        arr = np.frombuffer(ptr, dtype=np.uint8).reshape((img.height(), img.width(), 4))
-        arr[:, :, 2] = np.array(final_r, dtype=np.uint8)[arr[:, :, 2]]
-        arr[:, :, 1] = np.array(final_g, dtype=np.uint8)[arr[:, :, 1]]
-        arr[:, :, 0] = np.array(final_b, dtype=np.uint8)[arr[:, :, 0]]
+        arr = numpy.frombuffer(ptr, dtype=numpy.uint8).reshape((img.height(), img.width(), 4))
+        arr[:, :, 2] = numpy.array(final_r, dtype=numpy.uint8)[arr[:, :, 2]]
+        arr[:, :, 1] = numpy.array(final_g, dtype=numpy.uint8)[arr[:, :, 1]]
+        arr[:, :, 0] = numpy.array(final_b, dtype=numpy.uint8)[arr[:, :, 0]]
         del arr
         del ptr
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

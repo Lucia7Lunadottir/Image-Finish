@@ -161,7 +161,7 @@ class Levels(AdjustmentKind):
     def _apply_channels(self, image, channels: dict):
         """Each channel's own levels — before the composite one, as
         Photoshop does (checked against its renders)."""
-        import numpy as np
+        import numpy
         from core.pixel_buffer import qimage_argb_view
         from ui.adjustments_dialog import _to_argb32
         from ui.levels_dialog import levels_lut
@@ -173,8 +173,8 @@ class Levels(AdjustmentKind):
                 continue
             q = {k: c.get(k, d) for k, d in (("black", 0), ("gamma", 1.0), ("white", 255),
                                                 ("out_min", 0), ("out_max", 255))}
-            lut = np.frombuffer(levels_lut(int(q["black"]), float(q["gamma"]), int(q["white"]),
-                                           int(q["out_min"]), int(q["out_max"])), np.uint8)
+            lut = numpy.frombuffer(levels_lut(int(q["black"]), float(q["gamma"]), int(q["white"]),
+                                           int(q["out_min"]), int(q["out_max"])), numpy.uint8)
             arr[:, :, idx] = lut[arr[:, :, idx]]
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 

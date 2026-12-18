@@ -128,19 +128,19 @@ class MagneticLassoTool(PolygonalLassoTool):
         min_y, max_y = max(0, pos.y() - r), min(h, pos.y() + r + 1)
 
         if min_x < max_x and min_y < max_y:
-            import numpy as np
+            import numpy
             from core.pixel_buffer import qimage_argb_view
             arr = qimage_argb_view(img, writable=False)
             roi = arr[min_y:max_y, min_x:max_x]
 
             gray = 0.299 * roi[..., 2] + 0.587 * roi[..., 1] + 0.114 * roi[..., 0]
-            alpha_mask = (roi[..., 3] > 0).astype(np.float32)
+            alpha_mask = (roi[..., 3] > 0).astype(numpy.float32)
 
             if gray.shape[0] >= 3 and gray.shape[1] >= 3:
-                dy, dx = np.gradient(gray)
-                grad_mag = np.hypot(dx, dy) * alpha_mask
+                dy, dx = numpy.gradient(gray)
+                grad_mag = numpy.hypot(dx, dy) * alpha_mask
 
-                max_idx = np.unravel_index(np.argmax(grad_mag), grad_mag.shape)
+                max_idx = numpy.unravel_index(numpy.argmax(grad_mag), grad_mag.shape)
                 max_val = grad_mag[max_idx]
 
                 threshold = (contrast / 100.0) * 128.0

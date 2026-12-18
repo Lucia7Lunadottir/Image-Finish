@@ -415,14 +415,14 @@ def test_stroke_and_shadow_render():
 
 
 def test_legacy_text_data_still_renders_and_moves_scale_font_size():
-    from PyQt6.QtGui import QTransform as T
+    from PyQt6.QtGui import QTransform
     layer = TextLayer("old", 200, 100)
     layer.text_data = {"text": "Hi", "x": 30, "y": 40, "font_size": 24,
                        "text_color": QColor(255, 0, 0), "text_stroke_w": 2}
     assert layer.has_live_content()
     data = layer.data()
     assert data.runs[0][1].size == 24 and data.effects.stroke_width == 2
-    layer.move_tool_apply_extra(Document(200, 100), T().translate(5, 0).scale(2, 2), QRectF(), layer.image)
+    layer.move_tool_apply_extra(Document(200, 100), QTransform().translate(5, 0).scale(2, 2), QRectF(), layer.image)
     moved = layer.data()
     assert moved.runs[0][1].size == 48
     assert moved.x == 65   # (30 * 2) + 5

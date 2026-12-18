@@ -23,7 +23,7 @@ to preview as a 50 px blur).
 """
 from dataclasses import dataclass, field, replace
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import Qt, QPointF, QTimer
 from PyQt6.QtGui import QColor, QImage, QPen
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialogButtonBox,
@@ -213,7 +213,7 @@ class FilterContext:
     seed: int = 0                     # per dialog: random filters repeat between preview and result
 
     def rng(self):
-        return np.random.RandomState(self.seed)
+        return numpy.random.RandomState(self.seed)
 
     @classmethod
     def from_window(cls, win):
@@ -222,10 +222,10 @@ class FilterContext:
         return cls(fg=QColor(getattr(canvas, "fg_color", QColor(0, 0, 0))),
                    bg=QColor(getattr(canvas, "bg_color", QColor(255, 255, 255))),
                    work_path=dict(getattr(doc, "work_path", None) or {}),
-                   seed=int(np.random.randint(0, 2 ** 31 - 1)))
+                   seed=int(numpy.random.randint(0, 2 ** 31 - 1)))
 
-    def bgr(self, color: QColor, dtype=np.uint8):
-        return np.array([color.blue(), color.green(), color.red()], dtype=dtype)
+    def bgr(self, color: QColor, dtype=numpy.uint8):
+        return numpy.array([color.blue(), color.green(), color.red()], dtype=dtype)
 
 
 def scale_spatial(v, scale: float):
@@ -248,7 +248,7 @@ class FilterMode:
     allow_proxy = True        # may run on a downscaled live-preview proxy
     canvas_cls = None         # a PreviewCanvasBase subclass, for interactive filters
 
-    def apply(self, src: np.ndarray, p: dict, ctx: FilterContext):
+    def apply(self, src: numpy.ndarray, p: dict, ctx: FilterContext):
         raise NotImplementedError
 
     # Optional hooks for interactive filters.
@@ -406,7 +406,7 @@ class FilterGalleryDialog(BaseDialog):
             self.preview_img = out
         else:
             h, w = out.shape[:2]
-            out = np.ascontiguousarray(out)
+            out = numpy.ascontiguousarray(out)
             self.preview_img = QImage(out.data, w, h, w * 4, QImage.Format.Format_ARGB32_Premultiplied).copy()
         self.canvas.update()
 

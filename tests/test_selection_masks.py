@@ -4,7 +4,7 @@ Five copies of "paint a path into a grayscale mask" used QColor(255) —
 the RGB integer 0x0000FF (blue), which lands on a Grayscale8 image as 39,
 not 255. Modify > Smooth produced an empty selection, Feather was nearly
 invisible, Select and Mask started at 15%, Patch blended at 15%."""
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPoint, QPointF, QRectF
 from PyQt6.QtGui import QColor, QPainterPath
 
@@ -34,16 +34,16 @@ def test_stroke_mask_is_full_white_on_the_stroke(qapp):
 
 
 def test_mask_to_path_roundtrip_and_thresholds(qapp):
-    mask = np.zeros((40, 40), dtype=np.float32)
+    mask = numpy.zeros((40, 40), dtype=numpy.float32)
     mask[10:30, 10:30] = 0.8
     mask[0:5, 0:5] = 0.3                      # below 50%: not selected
     path = mask_to_path(mask, QPoint(100, 0))
     assert path.contains(QPointF(120, 20)) and not path.contains(QPointF(102, 2))
-    assert mask_to_path(np.zeros((5, 5), dtype=bool)).isEmpty()
+    assert mask_to_path(numpy.zeros((5, 5), dtype=bool)).isEmpty()
 
 
 def test_gray_mask_image_values(qapp):
-    img = gray_mask_image(np.array([[0.0, 1.0]], dtype=np.float32))
+    img = gray_mask_image(numpy.array([[0.0, 1.0]], dtype=numpy.float32))
     assert img.pixelColor(0, 0).green() == 0 and img.pixelColor(1, 0).green() == 255
 
 

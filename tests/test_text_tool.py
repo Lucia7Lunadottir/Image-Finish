@@ -40,20 +40,20 @@ def _with_canvas(tool, canvas):
 
 
 def test_horizontal_type_mask_tool_sets_selection_from_dialog_text(qapp, monkeypatch):
-    import tools.text_tool as tt
+    import tools.text_tool as text_tool
 
     class _StubDialog:
         def __init__(self, *a, **k): pass
-        def exec(self): return tt.QDialog.DialogCode.Accepted
+        def exec(self): return text_tool.QDialog.DialogCode.Accepted
         def get_text(self): return "Hi"
         def get_font_opts(self): return {"font_size": 30}
 
-    monkeypatch.setattr(tt, "_TextDialog", _StubDialog)
+    monkeypatch.setattr(text_tool, "_TextDialog", _StubDialog)
     recorded = {}
     def fake_path_h(pos, text, opts):
         recorded["args"] = (pos, text, opts)
         return "H-PATH"
-    monkeypatch.setattr(tt, "_text_path_h", fake_path_h)
+    monkeypatch.setattr(text_tool, "_text_path_h", fake_path_h)
 
     doc = Document(100, 100)
     tool = _with_canvas(HorizontalTypeMaskTool(), _fake_canvas())
@@ -67,17 +67,17 @@ def test_horizontal_type_mask_tool_sets_selection_from_dialog_text(qapp, monkeyp
 
 
 def test_vertical_type_mask_tool_uses_vertical_path_fn(qapp, monkeypatch):
-    import tools.text_tool as tt
+    import tools.text_tool as text_tool
 
     class _StubDialog:
         def __init__(self, *a, **k): pass
-        def exec(self): return tt.QDialog.DialogCode.Accepted
+        def exec(self): return text_tool.QDialog.DialogCode.Accepted
         def get_text(self): return "Hi"
         def get_font_opts(self): return {}
 
-    monkeypatch.setattr(tt, "_TextDialog", _StubDialog)
-    monkeypatch.setattr(tt, "_text_path_h", lambda *a, **k: "H-PATH")
-    monkeypatch.setattr(tt, "_text_path_v", lambda *a, **k: "V-PATH")
+    monkeypatch.setattr(text_tool, "_TextDialog", _StubDialog)
+    monkeypatch.setattr(text_tool, "_text_path_h", lambda *a, **k: "H-PATH")
+    monkeypatch.setattr(text_tool, "_text_path_v", lambda *a, **k: "V-PATH")
 
     doc = Document(100, 100)
     tool = _with_canvas(VerticalTypeMaskTool(), _fake_canvas())
@@ -87,15 +87,15 @@ def test_vertical_type_mask_tool_uses_vertical_path_fn(qapp, monkeypatch):
 
 
 def test_type_mask_tool_cancelled_dialog_does_not_set_selection(qapp, monkeypatch):
-    import tools.text_tool as tt
+    import tools.text_tool as text_tool
 
     class _StubDialog:
         def __init__(self, *a, **k): pass
-        def exec(self): return tt.QDialog.DialogCode.Rejected
+        def exec(self): return text_tool.QDialog.DialogCode.Rejected
         def get_text(self): return "Hi"
         def get_font_opts(self): return {}
 
-    monkeypatch.setattr(tt, "_TextDialog", _StubDialog)
+    monkeypatch.setattr(text_tool, "_TextDialog", _StubDialog)
 
     doc = Document(100, 100)
     tool = _with_canvas(HorizontalTypeMaskTool(), _fake_canvas())

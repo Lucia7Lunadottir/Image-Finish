@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 from PyQt6.QtGui import QImage, QColor
 from PyQt6.QtCore import QPoint
 from tools.base_tool import BaseTool
@@ -60,10 +60,10 @@ class FillTool(BaseTool):
         arr_full = qimage_argb_view(image, writable=True)
         arr = arr_full[:, :w, :]
 
-        B = arr[..., 0].astype(np.int32)
-        G = arr[..., 1].astype(np.int32)
-        R = arr[..., 2].astype(np.int32)
-        A = arr[..., 3].astype(np.int32)
+        B = arr[..., 0].astype(numpy.int32)
+        G = arr[..., 1].astype(numpy.int32)
+        R = arr[..., 2].astype(numpy.int32)
+        A = arr[..., 3].astype(numpy.int32)
 
         # Compute squared distance (including Alpha)
         dist_sq = (R - tr)**2 + (G - tg)**2 + (B - tb)**2 + (A - ta)**2
@@ -82,7 +82,7 @@ class FillTool(BaseTool):
 
         if contiguous:
             # 1. MAIN PASS (Flood Fill over mask)
-            visited = np.zeros((h, w), dtype=bool)
+            visited = numpy.zeros((h, w), dtype=bool)
             stack = [(y, x)]
             visited[y, x] = True
             color_mask[y, x] = False
@@ -99,10 +99,10 @@ class FillTool(BaseTool):
             visited[y, x] = True
 
         # 2. BORDER CONSUMPTION PHASE (Anti-Halo)
-        up = np.roll(visited, 1, axis=0); up[0, :] = False
-        down = np.roll(visited, -1, axis=0); down[-1, :] = False
-        left = np.roll(visited, 1, axis=1); left[:, 0] = False
-        right = np.roll(visited, -1, axis=1); right[:, -1] = False
+        up = numpy.roll(visited, 1, axis=0); up[0, :] = False
+        down = numpy.roll(visited, -1, axis=0); down[-1, :] = False
+        left = numpy.roll(visited, 1, axis=1); left[:, 0] = False
+        right = numpy.roll(visited, -1, axis=1); right[:, -1] = False
         
         neighbors = (up | down | left | right) & ~visited
         if selection:
@@ -121,10 +121,10 @@ class FillTool(BaseTool):
 
         # 3. FINAL FILL in one sweep
         if lock_alpha:
-            existing_a = A[final_fill].astype(np.float32) / 255.0
-            arr[final_fill, 0] = (fb * existing_a).astype(np.uint8)
-            arr[final_fill, 1] = (fg_g * existing_a).astype(np.uint8)
-            arr[final_fill, 2] = (fr * existing_a).astype(np.uint8)
+            existing_a = A[final_fill].astype(numpy.float32) / 255.0
+            arr[final_fill, 0] = (fb * existing_a).astype(numpy.uint8)
+            arr[final_fill, 1] = (fg_g * existing_a).astype(numpy.uint8)
+            arr[final_fill, 2] = (fr * existing_a).astype(numpy.uint8)
             # Do not touch alpha!
         else:
             arr[final_fill, 0] = fb

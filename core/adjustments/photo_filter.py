@@ -13,12 +13,12 @@ def apply_photo_filter(src: QImage, r: int, g: int, b: int,
     If *preserve_lum*: scale result to retain original luminance."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        R = arr[:, :, 2].astype(np.float32)
-        G = arr[:, :, 1].astype(np.float32)
-        B = arr[:, :, 0].astype(np.float32)
+        R = arr[:, :, 2].astype(numpy.float32)
+        G = arr[:, :, 1].astype(numpy.float32)
+        B = arr[:, :, 0].astype(numpy.float32)
 
         d  = density / 100.0
         R2 = R * (1.0 - d) + r * d
@@ -28,14 +28,14 @@ def apply_photo_filter(src: QImage, r: int, g: int, b: int,
         if preserve_lum:
             L_orig = 0.299 * R  + 0.587 * G  + 0.114 * B
             L_res  = 0.299 * R2 + 0.587 * G2 + 0.114 * B2
-            scale  = np.where(L_res > 0.5, L_orig / np.maximum(L_res, 0.5), 1.0)
-            R2 = np.clip(R2 * scale, 0, 255)
-            G2 = np.clip(G2 * scale, 0, 255)
-            B2 = np.clip(B2 * scale, 0, 255)
+            scale  = numpy.where(L_res > 0.5, L_orig / numpy.maximum(L_res, 0.5), 1.0)
+            R2 = numpy.clip(R2 * scale, 0, 255)
+            G2 = numpy.clip(G2 * scale, 0, 255)
+            B2 = numpy.clip(B2 * scale, 0, 255)
 
-        arr[:, :, 2] = np.clip(R2, 0, 255).astype(np.uint8)
-        arr[:, :, 1] = np.clip(G2, 0, 255).astype(np.uint8)
-        arr[:, :, 0] = np.clip(B2, 0, 255).astype(np.uint8)
+        arr[:, :, 2] = numpy.clip(R2, 0, 255).astype(numpy.uint8)
+        arr[:, :, 1] = numpy.clip(G2, 0, 255).astype(numpy.uint8)
+        arr[:, :, 0] = numpy.clip(B2, 0, 255).astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
         result = img.copy()

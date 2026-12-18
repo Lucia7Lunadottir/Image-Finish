@@ -15,52 +15,52 @@ def apply_replace_color(src: QImage,
     (0..100) and shift their HLS by (hue °, sat %, light %)."""
     img = _to_argb32(src)
     try:
-        import numpy as np
+        import numpy
         img = img.copy()
         arr = _in_place_arr(img)
-        B = arr[:, :, 0].astype(np.float32) / 255.0
-        G = arr[:, :, 1].astype(np.float32) / 255.0
-        R = arr[:, :, 2].astype(np.float32) / 255.0
+        B = arr[:, :, 0].astype(numpy.float32) / 255.0
+        G = arr[:, :, 1].astype(numpy.float32) / 255.0
+        R = arr[:, :, 2].astype(numpy.float32) / 255.0
 
         # Soft selection mask
         rt = target_r / 255.0
         gt = target_g / 255.0
         bt = target_b / 255.0
-        dist  = np.sqrt((R - rt) ** 2 + (G - gt) ** 2 + (B - bt) ** 2) / 1.7321
-        blend = np.clip(1.0 - dist / max(fuzziness / 100.0, 0.001), 0.0, 1.0)
+        dist  = numpy.sqrt((R - rt) ** 2 + (G - gt) ** 2 + (B - bt) ** 2) / 1.7321
+        blend = numpy.clip(1.0 - dist / max(fuzziness / 100.0, 0.001), 0.0, 1.0)
 
         # HLS decomposition
-        Cmax  = np.maximum(R, np.maximum(G, B))
-        Cmin  = np.minimum(R, np.minimum(G, B))
+        Cmax  = numpy.maximum(R, numpy.maximum(G, B))
+        Cmin  = numpy.minimum(R, numpy.minimum(G, B))
         delta = Cmax - Cmin
         L     = (Cmax + Cmin) * 0.5
-        denom = np.maximum(1e-9, 1.0 - np.abs(2.0 * L - 1.0))
-        S     = np.where(delta < 1e-9, 0.0, np.clip(delta / denom, 0.0, 1.0))
+        denom = numpy.maximum(1e-9, 1.0 - numpy.abs(2.0 * L - 1.0))
+        S     = numpy.where(delta < 1e-9, 0.0, numpy.clip(delta / denom, 0.0, 1.0))
 
-        H = np.zeros_like(R)
+        H = numpy.zeros_like(R)
         mask = delta > 1e-9
         d    = delta[mask]
-        H[mask] = np.where(
+        H[mask] = numpy.where(
             Cmax[mask] == R[mask], ((G[mask] - B[mask]) / d) % 6.0,
-            np.where(Cmax[mask] == G[mask],
+            numpy.where(Cmax[mask] == G[mask],
                      (B[mask] - R[mask]) / d + 2.0,
                      (R[mask] - G[mask]) / d + 4.0))
         H /= 6.0
 
         # Apply HLS shifts
         H2 = (H + hue  / 360.0) % 1.0
-        S2 = np.clip(S + sat   / 100.0, 0.0, 1.0)
-        L2 = np.clip(L + light / 100.0, 0.0, 1.0)
+        S2 = numpy.clip(S + sat   / 100.0, 0.0, 1.0)
+        L2 = numpy.clip(L + light / 100.0, 0.0, 1.0)
 
         # HLS → RGB
-        C   = (1.0 - np.abs(2.0 * L2 - 1.0)) * S2
+        C   = (1.0 - numpy.abs(2.0 * L2 - 1.0)) * S2
         H6  = H2 * 6.0
-        X   = C * (1.0 - np.abs(H6 % 2.0 - 1.0))
+        X   = C * (1.0 - numpy.abs(H6 % 2.0 - 1.0))
         mv  = L2 - C * 0.5
-        Z   = np.zeros_like(H)
-        R2  = np.zeros_like(H)
-        G2  = np.zeros_like(H)
-        B2  = np.zeros_like(H)
+        Z   = numpy.zeros_like(H)
+        R2  = numpy.zeros_like(H)
+        G2  = numpy.zeros_like(H)
+        B2  = numpy.zeros_like(H)
         for i, (rv, gv, bv) in enumerate(
                 [(C, X, Z), (X, C, Z), (Z, C, X),
                  (Z, X, C), (X, Z, C), (C, Z, X)]):
@@ -73,9 +73,9 @@ def apply_replace_color(src: QImage,
 
         # Blend original ↔ adjusted
         Rf = R * 255.0;  Gf = G * 255.0;  Bf = B * 255.0
-        arr[:, :, 2] = np.clip(Rf + (R2 - Rf) * blend, 0, 255).astype(np.uint8)
-        arr[:, :, 1] = np.clip(Gf + (G2 - Gf) * blend, 0, 255).astype(np.uint8)
-        arr[:, :, 0] = np.clip(Bf + (B2 - Bf) * blend, 0, 255).astype(np.uint8)
+        arr[:, :, 2] = numpy.clip(Rf + (R2 - Rf) * blend, 0, 255).astype(numpy.uint8)
+        arr[:, :, 1] = numpy.clip(Gf + (G2 - Gf) * blend, 0, 255).astype(numpy.uint8)
+        arr[:, :, 0] = numpy.clip(Bf + (B2 - Bf) * blend, 0, 255).astype(numpy.uint8)
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     except ImportError:
         import colorsys

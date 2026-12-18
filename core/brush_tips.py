@@ -15,7 +15,7 @@ import random
 import shutil
 from dataclasses import dataclass
 
-import numpy as np
+import numpy
 from PyQt6.QtCore import QPointF, QRect, Qt
 from PyQt6.QtGui import QBrush, QColor, QImage, QPainter, QRadialGradient
 
@@ -78,7 +78,7 @@ def tip_stamp(size: int, hardness: float, tip) -> QImage:
         from core.pixel_buffer import qimage_argb_view
         stamp = stamp.convertToFormat(QImage.Format.Format_ARGB32)
         arr = qimage_argb_view(stamp, writable=True)
-        luma = (arr[..., 2] * 0.299 + arr[..., 1] * 0.587 + arr[..., 0] * 0.114).astype(np.uint8)
+        luma = (arr[..., 2] * 0.299 + arr[..., 1] * 0.587 + arr[..., 0] * 0.114).astype(numpy.uint8)
         arr[..., 3] = 255 - luma
         arr[..., 0:3] = 0
     return stamp
